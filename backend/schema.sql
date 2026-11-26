@@ -7,7 +7,7 @@
 -- ============================================================
 
 -- 0. 店铺表（用户自由注册，通过"店铺码"绑定店铺共享商品/订单数据）
--- billing_expire_at：开单白名单到期时间（空=未授权；大于当前时间=已授权；由平台管理员控制时效）
+-- billing_expire_at：开单白名单到期时间（NULL/空=未授权；大于当前时间=已授权；由平台管理员控制时效）
 -- renamed_at：店铺名称最近一次修改时间（店主每月仅可改名一次；空=从未改过，可立即修改）
 -- name 全库唯一（由 db.js 启动迁移添加唯一索引，存量重名时告警并跳过）
 CREATE TABLE IF NOT EXISTS store (
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS store (
   name              VARCHAR(60)  NOT NULL,                    -- 店铺名称（全小程序唯一）
   bind_code         VARCHAR(16)  NOT NULL UNIQUE,            -- 店铺码（员工绑定店铺用，店主可重置）
   owner_id          INT UNSIGNED NOT NULL DEFAULT 0,         -- 店主账号ID（关联 admin.id）
-  billing_expire_at VARCHAR(19)  NOT NULL DEFAULT '',         -- 开单授权到期时间（YYYY-MM-DD HH:mm:ss，空=未授权）
+  billing_expire_at VARCHAR(19)  DEFAULT NULL,                 -- 开单授权到期时间（YYYY-MM-DD HH:mm:ss，NULL=未授权）
   renamed_at        VARCHAR(19)  NOT NULL DEFAULT '',         -- 名称最近修改时间（每月限改一次）
   created_at        VARCHAR(19)  NOT NULL DEFAULT ''         -- 创建时间
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -1,4 +1,4 @@
-# CI 工作流：push/PR 时构建 backend Docker 镜像进行验证
+# CI：push / PR 时先跑工程检查，再构建 backend Docker 镜像验证
 
 name: Docker Image CI
 
@@ -9,9 +9,30 @@ on:
     branches: ['master']
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install root dependencies
+        run: npm ci
+      - name: Typecheck & lint
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run lint:web
+      - name: API retry regression (M1 / R2 / R4)
+        run: npm run test:api
+      - name: Backend tests with coverage
+        working-directory: backend
+        run: |
+          npm ci
+          npm test -- --coverage
+
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
       - name: Build the Docker image

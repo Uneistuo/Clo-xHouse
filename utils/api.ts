@@ -1,11 +1,25 @@
 // utils/api.ts 网络请求封装（TypeScript 版，从 api.js 迁移，行为保持一致）
 // 请求通道（自动选择，无需手动切换）：
 //  - 业务请求：优先走 wx.cloud.callContainer（云开发 → 云托管），不受服务器域名白名单与备案校验限制
-//  - 兜底：无云开发时走 wx.request + CLOUD_BASE_URL
+//  - 兜底：无云开发时走 wx.request + CloudConfig.baseUrl
 //  - 图片上传：wx.uploadFile 只能走域名，需在云托管绑定自定义已备案域名并加入 uploadFile 合法域名
 //
-// CLOUD_BASE_URL：云托管服务的公网默认域名（仅供测试，微信不允许配置为正式环境的服务器域名）
-const CLOUD_BASE_URL = 'https://express-3how-324239-10-1501349049.sh.run.tcloudbase.com';
+/**
+ * ⚠️【换环境只需修改下方 CloudConfig 常量】⚠️
+ * 开发者工具 / 真机调试时修改下列值即可切换到不同云托管环境，生产发布不需改代码。
+ * - baseUrl：云托管公网默认域名（仅供测试，微信不允许配置为正式环境服务器域名）
+ * - env：云托管服务所属环境 ID（可能与 app.js 中 wx.cloud.init 的开发环境不同）
+ * - service：云托管控制台「服务列表」里的服务名
+ * - useContainer：关闭后回退 wx.request 域名直连（需域名已在合法域名列表内）
+ * - forceCloud：开启后开发者工具也直连云托管（本地未安装 MySQL）
+ */
+export const CloudConfig = {
+  baseUrl: 'https://express-3how-324239-10-1501349049.sh.run.tcloudbase.com',
+  env: 'prod-d3glxidf70a368a07',
+  service: 'express-3how',
+  useContainer: true,
+  forceCloud: true
+} as const;
 
 /**
  * 是否运行在开发者工具中
@@ -23,24 +37,14 @@ function detectDevtools(): boolean {
 
 const DEV_BASE = 'http://127.0.0.1:3000';
 const IS_DEVTOOLS = detectDevtools();
-// 本地后端已切换为 MySQL：本地未安装 MySQL，开发者工具也直连云托管后端
-const FORCE_CLOUD = true;
 
-// BASE_URL：所有请求与商品图片的地址前缀（devtools 用本地后端，其余用云托管域名）
-export const BASE_URL: string = IS_DEVTOOLS && !FORCE_CLOUD ? DEV_BASE : CLOUD_BASE_URL;
-
-// 云托管服务所属环境（云托管控制台右上角「环境」→ 环境 ID，如 prod-d3glxidf70a368a07）
-// 注意：与 app.js 中 wx.cloud.init 的云开发环境可能不同，callContainer 需要用服务所在环境
-const CLOUD_ENV = 'prod-d3glxidf70a368a07';
-// 云托管服务名（云托管控制台「服务列表」页面标题所示，如 express-3how）
-const CLOUD_SERVICE = 'express-3how';
-// 云托管调用通道开关：服务名/环境未确认前可改为 false，回退到域名直连（需域名已在合法域名列表内）
-const USE_CONTAINER = true;
+// BASE_URL：所有请求与商品图片的地址前缀（devtools 且未强制云托管时用本地后端，其余用云托管域名）
+export const BASE_URL: string = IS_DEVTOOLS && !CloudConfig.forceCloud ? DEV_BASE : CloudConfig.baseUrl;
 
 /** 是否可走云托管调用通道（免服务器域名白名单/备案校验） */
 function canCallContainer(): boolean {
   const cloud = (wx as any).cloud;
-  return !!(USE_CONTAINER && cloud && typeof cloud.callContainer === 'function' && CLOUD_SERVICE);
+  return !!(CloudConfig.useContainer && cloud && typeof cloud.callContainer === 'function' && CloudConfig.service);
 }
 
 /** 业务错误：携带后端返回的 code（如 1002 开单授权失效），供页面区分处理 */
@@ -55,6 +59,11 @@ interface RequestOptions {
   header?: Record<string, string>;
   /** 静默请求：失败不弹 toast（启动预热用，避免后台预取失败打扰用户） */
   silent?: boolean;
+  /**
+   * 写请求是否允许重试（默认 false）。仅图片上传开启：对 502/503 最多重试 1 次（R4）。
+   * 订单等会扣库存的非幂等请求必须保持 false，否则可能双单 / 双扣库存（M1）。
+   */
+  retryOnWrite?: boolean;
 }
 
 /** 读取本地登录 Token */
@@ -129,7 +138,14 @@ function describeFail(errMsg: string, inDev: boolean): string {
   return inDev ? '网络错误，请确认后端服务已启动' : '云服务请求失败，请稍后重试';
 }
 
-export function request({ url, method = 'GET', data = {}, header = {}, silent = false }: RequestOptions): Promise<any> {
+export function request({
+  url,
+  method = 'GET',
+  data = {},
+  header = {},
+  silent = false,
+  retryOnWrite = false
+}: RequestOptions): Promise<any> {
   return new Promise((resolve, reject) => {
     // 云托管空闲会缩容到 0，冷启动常需 10~60s：固定 1.5s×2 覆盖不到，改为指数退避
     const RETRY_DELAYS = [1500, 3000, 6000, 10000];
@@ -140,8 +156,15 @@ export function request({ url, method = 'GET', data = {}, header = {}, silent = 
     );
 
     const onDone = (statusCode: number, body: any): void => {
-      // 云托管临时不可用（冷启动/重启）：延迟后自动重试
-      if ((statusCode === 502 || statusCode === 503 || statusCode === 504) && attempt < RETRY_DELAYS.length) {
+      // 仅 GET 可重试：POST/PUT/DELETE 非幂等，网关超时可能发生在后端已提交之后，
+      // 重试会造成双单 / 双扣库存（M1）。写请求只有显式 retryOnWrite（图片上传）
+      // 才允许对 502/503 重试，且最多 1 次；504 与非幂等订单请求一律不重试（R4）。
+      const getRetry =
+        method === 'GET' &&
+        (statusCode === 502 || statusCode === 503 || statusCode === 504) &&
+        attempt < RETRY_DELAYS.length;
+      const writeRetry = retryOnWrite && method !== 'GET' && (statusCode === 502 || statusCode === 503) && attempt < 1;
+      if (getRetry || writeRetry) {
         setTimeout(doRequest, RETRY_DELAYS[attempt]);
         attempt += 1;
         return;
@@ -155,7 +178,8 @@ export function request({ url, method = 'GET', data = {}, header = {}, silent = 
     };
 
     const onFail = (errMsg: string, raw: unknown): void => {
-      if (attempt < RETRY_DELAYS.length) {
+      // 网络层失败同样只对 GET 重试，避免 POST 请求已到达后端但响应丢失时被重复提交（M1）
+      if (method === 'GET' && attempt < RETRY_DELAYS.length) {
         setTimeout(doRequest, RETRY_DELAYS[attempt]);
         attempt += 1;
         return;
@@ -188,13 +212,13 @@ export function request({ url, method = 'GET', data = {}, header = {}, silent = 
       // 云开发通道：不受小程序服务器域名白名单与备案限制（云托管默认域名仅供测试）
       if (canCallContainer()) {
         (wx as any).cloud.callContainer({
-          config: { env: CLOUD_ENV },
+          config: { env: CloudConfig.env },
           // 关键：云托管通道不会把 GET 的 data 转成 query，必须自己拼到 path 上。
           // 否则 status / keyword / page 等筛选参数会被静默丢弃，后端只能返回全量数据
           //（典型现象：「已下架」页看到上架中的商品、搜索无效）。
           path: method === 'GET' ? buildPath(url, data) : url,
           method,
-          header: Object.assign({ 'X-WX-SERVICE': CLOUD_SERVICE }, headers),
+          header: Object.assign({ 'X-WX-SERVICE': CloudConfig.service }, headers),
           data: method === 'GET' ? undefined : data,
           success(res: any) {
             onDone(res.statusCode, parseBody(res.data));
@@ -290,7 +314,8 @@ async function uploadViaBackend(filePath: string): Promise<string> {
   const data = await request({
     url: '/api/upload/base64',
     method: 'POST',
-    data: { data: b64, mime }
+    data: { data: b64, mime },
+    retryOnWrite: true // 上传幂等（同名随机文件），允许 502/503 重试 1 次（R4）
   });
   if (!data || !data.url) throw new Error('上传返回异常');
   return data.url as string;

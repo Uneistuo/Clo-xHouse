@@ -8,7 +8,6 @@
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
-const bcrypt = require('bcryptjs');
 const config = require('./config');
 const logger = require('./utils/logger');
 
@@ -94,6 +93,14 @@ async function init() {
     await conn.query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
 
     // ---- 存量表迁移（幂等） ----
+    // 2.0) 开单授权列改为可空（R1）：新默认店铺不再预置 2099 永久授权，用 NULL 表示未授权。
+    //      存量空串语义相同（orders.js 对 NULL / '' 均返回 1002），统一归一为 NULL。
+    const [billingCols] = await conn.query("SHOW COLUMNS FROM store LIKE 'billing_expire_at'");
+    if (billingCols.length && billingCols[0].Null !== 'YES') {
+      await conn.query('ALTER TABLE store MODIFY COLUMN billing_expire_at VARCHAR(19) DEFAULT NULL');
+      await conn.query("UPDATE store SET billing_expire_at = NULL WHERE billing_expire_at = ''");
+      logger.info('[migrate] store.billing_expire_at 已改为可空（存量空串归一为 NULL）');
+    }
     // 2.1) store 表增加 renamed_at（店铺名称最近修改时间，每月限改一次）
     const [nameCols] = await conn.query("SHOW COLUMNS FROM store LIKE 'renamed_at'");
     if (nameCols.length === 0) {
@@ -186,34 +193,26 @@ async function init() {
     );
     // 会员查找（store_id, phone）已有唯一索引 uniq_customer_store_phone 覆盖，无需重复添加
 
-    // 1) 确保存在默认店铺（首个启动时创建，长期授权）
+    // 1) 确保存在默认店铺（首个启动时创建，不预置开单授权；需平台管理员授权后才能开单）
     const [stores] = await conn.query('SELECT id FROM store ORDER BY id ASC LIMIT 1');
     let storeId = stores.length ? stores[0].id : 0;
     if (!storeId) {
       const [r] = await conn.query(
-        "INSERT INTO store (name, bind_code, owner_id, billing_expire_at, created_at) VALUES ('默认店铺', ?, 0, '2099-12-31 23:59:59', ?)",
+        "INSERT INTO store (name, bind_code, owner_id, billing_expire_at, created_at) VALUES ('默认店铺', ?, 0, NULL, ?)",
         [await genUniqueBindCode(conn), nowStr()]
       );
       storeId = r.insertId;
-      logger.info({ storeId }, '[init] 已创建默认店铺');
+      logger.info({ storeId }, '[init] 已创建默认店铺（开单权限待平台管理员授权）');
     }
 
-    // 2) 首次启动初始化默认管理员：admin / admin123（绑定默认店铺，同时为平台管理员）
+    // 2) 不再自动创建默认管理员（M4）：admin/admin123 属于弱口令后门，生产按默认配置启动即被入侵。
+    //    首次部署数据库为空时只打 WARN，需按 README「首次部署：创建首个管理员」手动创建。
     const [[{ c }]] = await conn.query('SELECT COUNT(*) AS c FROM admin');
     if (c === 0) {
-      await conn.query(
-        "INSERT INTO admin (username, password, store_id, role, is_platform, created_at) VALUES ('admin', ?, ?, 'owner', 1, ?)",
-        [bcrypt.hashSync('admin123', 10), storeId, nowStr()]
+      logger.warn(
+        '[init] 数据库中尚无管理员账号；请按 README「首次部署：创建首个管理员」手动创建，当前服务可启动但暂无法登录'
       );
-      await conn.query('UPDATE store SET owner_id = (SELECT id FROM admin WHERE username = ?) WHERE id = ?', [
-        'admin',
-        storeId
-      ]);
-      logger.warn('[init] 已创建默认管理员账号 admin/admin123，请尽快登录后修改密码');
     }
-
-    // 3) 平台管理员标记：默认 admin 账号即小程序平台管理员（控制各店铺开单白名单）
-    await conn.query("UPDATE admin SET is_platform = 1 WHERE username = 'admin'");
 
     logger.info(
       { host: config.MYSQL.host, port: config.MYSQL.port, database: config.MYSQL.database },

@@ -10,10 +10,45 @@ const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const rateLimit = require('express-rate-limit');
 const config = require('../config');
 const logger = require('../utils/logger');
 const auth = require('../middleware/auth');
 const requireStore = require('../middleware/requireStore');
+
+/** base64 上传限流：每 IP 每分钟最多 10 次，防止大 body 上传耗尽资源（M2） */
+const base64UploadLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    logger.warn({ ip: req.ip, url: req.originalUrl }, 'base64 upload rate limit exceeded');
+    res.status(429).json({ code: 1, message: '上传图片过于频繁，请稍后再试' });
+  }
+});
+
+/** 图片文件头（magic number），用于校验客户端声明的 MIME 是否属实（S1） */
+const IMAGE_MAGIC = {
+  'image/png': [0x89, 0x50, 0x4e, 0x47],
+  'image/jpeg': [0xff, 0xd8, 0xff],
+  'image/webp': [0x52, 0x49, 0x46, 0x46] // RIFF
+};
+
+/** 文件头与声明 MIME 不一致时拒绝（长度不足按不匹配处理，避免 readUInt8 抛错） */
+function verifyMagic(buffer, mime) {
+  const magic = IMAGE_MAGIC[mime];
+  if (!magic) return true;
+  if (buffer.length < magic.length) return false;
+  if (!magic.every((byte, i) => buffer.readUInt8(i) === byte)) return false;
+  // WebP 是 RIFF 容器，仅校验前 4 字节会把 WAV 等其它 RIFF 格式误放行；
+  // 需继续校验第 8–11 字节的 'WEBP' 标识（R3）。JPEG 三字节标识已足够。
+  if (mime === 'image/webp') {
+    if (buffer.length < 12) return false;
+    return buffer.toString('ascii', 8, 12) === 'WEBP';
+  }
+  return true;
+}
 
 // 仅允许的图片类型：MIME 类型 -> 落盘扩展名（P0-4：不接受其它类型，防止伪装脚本上传）
 const ALLOWED_IMAGE_TYPES = {
@@ -103,8 +138,9 @@ async function saveImage(buffer, mimetype) {
     });
     return `https://${config.COS.BUCKET}.cos.${config.COS.REGION}.myqcloud.com/${Key}`;
   }
-  fs.mkdirSync(config.UPLOAD_DIR, { recursive: true });
-  fs.writeFileSync(path.join(config.UPLOAD_DIR, filename), buffer);
+  // 异步写盘：同步 writeFileSync 会阻塞事件循环，影响并发请求延迟（S1）
+  await fs.promises.mkdir(config.UPLOAD_DIR, { recursive: true });
+  await fs.promises.writeFile(path.join(config.UPLOAD_DIR, filename), buffer);
   return `/uploads/${filename}`;
 }
 
@@ -164,7 +200,7 @@ router.post('/', auth, requireStore, uploadSingle, async (req, res) => {
  *       200: { description: 'data = { url }' }
  *       400: { description: '图片类型/大小不合法' }
  */
-router.post('/base64', auth, requireStore, async (req, res) => {
+router.post('/base64', auth, requireStore, base64UploadLimiter, async (req, res) => {
   try {
     const body = req.body || {};
     const raw = String(body.data || '');
@@ -187,6 +223,9 @@ router.post('/base64', auth, requireStore, async (req, res) => {
       return res
         .status(400)
         .json({ code: 1, message: `图片大小不能超过 ${Math.round(config.UPLOAD_MAX_BYTES / 1024 / 1024)}MB` });
+    }
+    if (!verifyMagic(buffer, mime)) {
+      return res.status(400).json({ code: 1, message: '图片格式与声明不符' });
     }
     const url = await saveImage(buffer, mime);
     res.json({ code: 0, data: { url } });

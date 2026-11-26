@@ -29,6 +29,10 @@ beforeAll(() => {
 });
 beforeEach(() => {
   jest.clearAllMocks();
+  // 清空 once 队列，避免上一用例残留的 mockResolvedValueOnce 串到下一用例
+  mockDb.all.mockReset();
+  mockDb.run.mockReset();
+  mockDb.transaction.mockReset();
   // 默认：仅满足鉴权中间件的账号查询；各用例可覆盖
   mockDb.get.mockImplementation(async (sql) => {
     if (/FROM admin WHERE id = \?/.test(sql)) return ADMIN;
@@ -148,5 +152,209 @@ describe('未知 API 与未登录', () => {
     const res = await request(app).get('/api/not-exist');
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ code: 1, message: '接口不存在' });
+  });
+});
+
+/** 事务 mock：直接执行回调并记录所有 SQL 调用 */
+function makeTx(insertId = 7) {
+  return {
+    get: jest.fn(async () => null),
+    all: jest.fn(async () => []),
+    run: jest.fn(async (sql) =>
+      /INSERT INTO goods \(/.test(sql) ? { insertId, changes: 1 } : { changes: 1, insertId: 0 }
+    )
+  };
+}
+function useTx(tx) {
+  mockDb.transaction.mockImplementation(async (fn) => fn(tx));
+}
+
+describe('POST /api/goods 新增与 parseGoodsBody 边界（M3）', () => {
+  test('多 SKU：总库存求和、浮点价格四舍五入、字段 trim、批量写 SKU', async () => {
+    const tx = makeTx();
+    useTx(tx);
+    const res = await authed(request(app).post('/api/goods')).send({
+      name: '  纯棉T恤  ',
+      price: 99.456,
+      goodsNo: ' T001 ',
+      skus: [
+        { color: ' 红 ', size: ' M ', stock: 2 },
+        { color: '', size: ' L ', stock: 3 }
+      ]
+    });
+    expect(res.body.code).toBe(0);
+    expect(res.body.data.id).toBe(7);
+    const insert = tx.run.mock.calls.find(([sql]) => /INSERT INTO goods \(/.test(sql));
+    expect(insert[1][0]).toBe('纯棉T恤'); // name trim
+    expect(insert[1][3]).toBe(99.46); // 99.456 -> 99.46
+    expect(insert[1][7]).toBe(5); // 2 + 3 总库存
+    expect(tx.run.mock.calls.filter(([sql]) => /INSERT INTO goods_sku/.test(sql))).toHaveLength(2);
+    const sku = tx.run.mock.calls.find(([sql]) => /INSERT INTO goods_sku/.test(sql));
+    expect(sku[1].slice(1)).toEqual(['红', 'M', 2]); // color/size trim
+  });
+
+  test('单规格兼容：无 skus 时用 stock 生成一行空规格', async () => {
+    const tx = makeTx();
+    useTx(tx);
+    const res = await authed(request(app).post('/api/goods')).send({ name: '单品', price: 10, stock: 4 });
+    expect(res.body.code).toBe(0);
+    const skuCalls = tx.run.mock.calls.filter(([sql]) => /INSERT INTO goods_sku/.test(sql));
+    expect(skuCalls).toHaveLength(1);
+    expect(skuCalls[0][1]).toEqual([7, '', '', 4]);
+  });
+
+  test('空商品名 / 非法价格 / 负数库存 / 空 SKU 数组均被拒绝且不写库', async () => {
+    const cases = [
+      { name: '   ', price: 10 },
+      { name: 'A' },
+      { name: 'A', price: 10, stock: -1 },
+      { name: 'A', price: 10, skus: [] },
+      { name: 'A', price: 10, skus: [{ color: '红', size: 'M', stock: -2 }] }
+    ];
+    for (const body of cases) {
+      const tx = makeTx();
+      useTx(tx);
+      const res = await authed(request(app).post('/api/goods')).send(body);
+      expect(res.body.code).toBe(1);
+      expect(tx.run).not.toHaveBeenCalled();
+    }
+  });
+
+  test('事务抛错 -> 返回「新增失败」，不暴露原始错误', async () => {
+    // 真实 DB 错误会经 db.js 脱敏为「服务器内部错误」后再抛出
+    mockDb.transaction.mockImplementation(async () => {
+      throw Object.assign(new Error('服务器内部错误'), { isSanitized: true });
+    });
+    const res = await authed(request(app).post('/api/goods')).send({ name: 'A', price: 1, stock: 1 });
+    expect(res.body.code).toBe(1);
+    expect(res.body.message).toBe('服务器内部错误');
+    expect(JSON.stringify(res.body)).not.toMatch(/ER_|SELECT|sql/i);
+  });
+});
+
+describe('GET /api/goods/:id 详情（M3）', () => {
+  test('详情返回 SKU 列表', async () => {
+    mockDb.get.mockImplementation(async (sql) => {
+      if (/FROM admin WHERE id = \?/.test(sql)) return ADMIN;
+      return { id: 1, name: 'A', price: 10, store_id: 1 };
+    });
+    mockDb.all.mockResolvedValueOnce([{ id: 5, color: '红', size: 'M', stock: 2 }]);
+    const res = await authed(request(app).get('/api/goods/1'));
+    expect(res.body.code).toBe(0);
+    expect(res.body.data.skus).toEqual([{ id: 5, color: '红', size: 'M', stock: 2 }]);
+  });
+
+  test('商品不存在 -> code 1', async () => {
+    const res = await authed(request(app).get('/api/goods/999'));
+    expect(res.body).toEqual({ code: 1, message: '商品不存在' });
+  });
+
+  test('数据库错误 -> 500 脱敏', async () => {
+    mockDb.get.mockImplementation(async (sql) => {
+      if (/FROM admin WHERE id = \?/.test(sql)) return ADMIN;
+      throw Object.assign(new Error('服务器内部错误'), { isSanitized: true });
+    });
+    const res = await authed(request(app).get('/api/goods/1'));
+    expect(res.status).toBe(500);
+    expect(res.body.message).toBe('服务器内部错误');
+  });
+});
+
+describe('GET /api/goods 筛选（M3）', () => {
+  test('关键词与分类筛选拼入 SQL 参数', async () => {
+    mockDb.get.mockImplementation(async (sql) => {
+      if (/FROM admin WHERE id = \?/.test(sql)) return ADMIN;
+      if (/COUNT\(\*\) AS c FROM goods/.test(sql)) return { c: 0 };
+      return null;
+    });
+    mockDb.all.mockResolvedValueOnce([]);
+    const res = await authed(request(app).get('/api/goods?keyword=T&categoryId=3'));
+    expect(res.body.code).toBe(0);
+    const countCall = mockDb.get.mock.calls.find(([sql]) => /COUNT\(\*\)/.test(sql));
+    expect(countCall[1]).toEqual([1, '%T%', '%T%', 3]);
+    expect(mockDb.all.mock.calls[0][0]).toContain('g.name LIKE ?');
+    expect(mockDb.all.mock.calls[0][0]).toContain('g.category_id = ?');
+  });
+});
+
+describe('PUT /api/goods/:id 编辑与状态/删除（M3）', () => {
+  test('编辑商品：全量重建 SKU（DELETE + INSERT）', async () => {
+    mockDb.get.mockImplementation(async (sql) => {
+      if (/FROM admin WHERE id = \?/.test(sql)) return ADMIN;
+      if (/SELECT id FROM goods WHERE id = \? AND store_id/.test(sql)) return { id: 1 };
+      return null;
+    });
+    const tx = makeTx();
+    useTx(tx);
+    const res = await authed(request(app).put('/api/goods/1')).send({
+      name: '新版',
+      price: 20,
+      skus: [{ color: '黑', size: 'L', stock: 9 }]
+    });
+    expect(res.body.message).toBe('保存成功');
+    expect(tx.run.mock.calls.some(([sql]) => /DELETE FROM goods_sku WHERE goods_id = \?/.test(sql))).toBe(true);
+    expect(tx.run.mock.calls.some(([sql]) => /UPDATE goods SET name=/.test(sql))).toBe(true);
+    expect(tx.run.mock.calls.filter(([sql]) => /INSERT INTO goods_sku/.test(sql))).toHaveLength(1);
+  });
+
+  test('编辑不存在的商品 -> 商品不存在', async () => {
+    const res = await authed(request(app).put('/api/goods/999')).send({ name: 'x', price: 1 });
+    expect(res.body.message).toBe('商品不存在');
+  });
+
+  test('编辑时请求体非法 -> 参数错误', async () => {
+    mockDb.get.mockImplementation(async (sql) => {
+      if (/FROM admin WHERE id = \?/.test(sql)) return ADMIN;
+      return { id: 1 };
+    });
+    const res = await authed(request(app).put('/api/goods/1')).send({ name: '', price: 1 });
+    expect(res.body.code).toBe(1);
+  });
+
+  test('事务抛错 -> 保存失败', async () => {
+    mockDb.get.mockImplementation(async (sql) => {
+      if (/FROM admin WHERE id = \?/.test(sql)) return ADMIN;
+      return { id: 1 };
+    });
+    mockDb.transaction.mockImplementation(async () => {
+      throw Object.assign(new Error('服务器内部错误'), { isSanitized: true });
+    });
+    const res = await authed(request(app).put('/api/goods/1')).send({ name: 'A', price: 1, stock: 1 });
+    expect(res.body.message).toBe('服务器内部错误');
+  });
+
+  test('上架 / 下架状态流转，SQL 带 store_id 防越权', async () => {
+    mockDb.run.mockResolvedValueOnce({ changes: 1 });
+    const up = await authed(request(app).put('/api/goods/1/status')).send({ onSale: 1 });
+    expect(up.body.message).toBe('已上架');
+    const [sql, params] = mockDb.run.mock.calls[0];
+    expect(sql).toContain('on_sale = ?');
+    expect(sql).toContain('store_id = ?');
+    expect(params[0]).toBe(1);
+    expect(params[3]).toBe(1);
+
+    mockDb.run.mockResolvedValueOnce({ changes: 1 });
+    const down = await authed(request(app).put('/api/goods/1/status')).send({ onSale: 0 });
+    expect(down.body.message).toBe('已下架');
+    expect(mockDb.run.mock.calls[1][1][0]).toBe(0);
+  });
+
+  test('状态下架到不存在的商品 -> 商品不存在', async () => {
+    mockDb.run.mockResolvedValueOnce({ changes: 0 });
+    const res = await authed(request(app).put('/api/goods/999/status')).send({ onSale: 1 });
+    expect(res.body.message).toBe('商品不存在');
+  });
+
+  test('软删除只置 is_deleted = 1', async () => {
+    mockDb.run.mockResolvedValueOnce({ changes: 1 });
+    const res = await authed(request(app).delete('/api/goods/1'));
+    expect(res.body.message).toBe('已删除');
+    expect(mockDb.run.mock.calls[0][0]).toContain('is_deleted = 1');
+  });
+
+  test('删除不存在的商品 -> 商品不存在', async () => {
+    mockDb.run.mockResolvedValueOnce({ changes: 0 });
+    const res = await authed(request(app).delete('/api/goods/999'));
+    expect(res.body.message).toBe('商品不存在');
   });
 });

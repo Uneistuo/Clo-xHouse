@@ -146,6 +146,14 @@ describe('POST /api/orders 创建订单', () => {
     expect(res.body.message).toContain('未开通');
   });
 
+  test('默认店铺 NULL 授权（R1）-> code=1002 未开通', async () => {
+    mockDb.get.mockImplementation(baseDbGet({ billing: null }));
+
+    const res = await authed(request(app).post('/api/orders')).send({ items: [{ goodsId: 1, quantity: 1 }] });
+    expect(res.body.code).toBe(1002);
+    expect(res.body.message).toContain('未开通');
+  });
+
   test('开单授权已到期 -> code=1002', async () => {
     mockDb.get.mockImplementation(baseDbGet({ billing: '2020-01-01 00:00:00' }));
 

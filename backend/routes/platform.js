@@ -61,12 +61,6 @@ async function nameExists(name, excludeStoreId = 0) {
   return !!row;
 }
 
-/** 格式化时间：YYYY-MM-DD HH:mm:ss */
-function fmt(d) {
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
-
 /** 解析 'YYYY-MM-DD HH:mm:ss' 为时间戳（兼容 iOS 风格） */
 function parseTs(str) {
   return new Date(String(str).replace(/-/g, '/')).getTime();
@@ -131,7 +125,7 @@ router.post('/stores/:id/billing', async (req, res) => {
       // 按天数授权（从当前时间起算）；days <= 0 或不传 = 关闭授权
       const days = parseInt(body.days, 10);
       if (days > 0) {
-        expireAt = fmt(new Date(Date.now() + days * 86400000));
+        expireAt = nowStr(new Date(Date.now() + days * 86400000));
       }
     }
 

@@ -125,6 +125,31 @@ npm test               # 运行 jest + supertest 集成测试（无需真实 MyS
 接口文档：启动后访问 `http://127.0.0.1:3000/api-docs`（OpenAPI 原始规范：`/api-docs.json`）。
 健康检查：`GET /api/health` 返回数据库状态、内存占用、版本号与运行时间。
 
+### 首次部署：创建首个管理员
+
+出于安全考虑，v1.19.0 起**不再自动创建 `admin/admin123` 默认账号**（该账号同时具备平台管理员权限，属于弱口令后门）。首次部署时若 `admin` 表为空，服务会打印一条 WARN 日志并继续启动，但任何人都无法登录，需手动创建第一个管理员。同时，**默认店铺不再预置永久开单授权**，需平台管理员授权后店员才能开单。
+
+```bash
+# 1. 生成密码哈希（bcrypt cost 10；在 backend/ 目录执行）
+cd backend && node -e "console.log(require('bcryptjs').hashSync('请替换为强密码', 10))"
+```
+
+```sql
+-- 2. 在 MySQL 中执行。store_id=1 仅适用于首次启动自动创建的「默认店铺」；
+--    若库中已有店铺，请先查实际 id：SELECT id FROM store ORDER BY id LIMIT 1。
+--    created_at 按应用层 nowStr() 的规则显式取 UTC+8，不依赖数据库/容器时区。
+INSERT INTO admin (username, password, store_id, role, is_platform, created_at)
+VALUES ('admin', '<上一步输出的哈希>', 1, 'owner', 1,
+        DATE_FORMAT(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 8 HOUR), '%Y-%m-%d %H:%i:%s'));
+
+-- 3. 把默认店铺的 owner_id 指向该管理员（按用户名回查，不依赖 LAST_INSERT_ID）
+UPDATE store SET owner_id = (SELECT id FROM admin WHERE username = 'admin') WHERE id = 1;
+```
+
+> 生产环境务必使用强密码，并通过环境变量配置 `JWT_SECRET`，否则服务会拒绝启动。
+>
+> **开单授权**：默认店铺 `billing_expire_at` 为 `NULL`（未授权）。登录后由平台管理员在「平台管理」页设置授权时效（如 30 天）；未授权时开单接口返回 `1002「开单功能未开通」`，授权后恢复正常。
+
 ### 后端（Docker / 微信云托管）
 
 `backend/Dockerfile` 基于 node:22-alpine，推送 master 分支后由 GitHub Actions 自动构建验证镜像。

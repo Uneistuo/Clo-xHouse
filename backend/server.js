@@ -3,7 +3,7 @@
  * 启动命令：npm start        （生产模式：必须配置 JWT_SECRET）
  *          npm run start:dev（开发模式：使用内置开发密钥）
  *
- * 注意：MySQL 初始化（建库建表 + 默认管理员）完成后才启动 HTTP 服务。
+ * 注意：MySQL 初始化（建库建表 + 默认店铺）完成后才启动 HTTP 服务；首个管理员需按 README 手动创建。
  * 导出 createApp() 供集成测试（jest + supertest）直接挂载使用，无需真实监听端口/数据库。
  */
 const express = require('express');
@@ -23,6 +23,9 @@ const statsRoutes = require('./routes/stats');
 const uploadRoutes = require('./routes/upload');
 const platformRoutes = require('./routes/platform');
 const customerRoutes = require('./routes/customer');
+
+/** 上传路由 JSON 体上限（R5）：content-length 预检与 body-parser 共用同一常量 */
+const UPLOAD_BODY_LIMIT = 8 * 1024 * 1024;
 
 /** Promise 超时包装（健康检查等快速失败场景用） */
 function withTimeout(promise, ms, message) {
@@ -78,9 +81,23 @@ function createApp() {
     })
   );
 
-  // base64 图片上传（/api/upload/base64）需要更大的 JSON 体：8MB 约容纳 6MB 图片
-  app.use(express.json({ limit: '8mb' })); // 解析 JSON 请求体
-  app.use(express.urlencoded({ extended: true, limit: '8mb' }));
+  // 上传路由专属：base64 图片需要更大的 JSON 体（8MB 约容纳 6MB 图片）。
+  // 必须先于全局解析器挂载：body-parser 解析一次后会置 req._body，后挂载的解析器会跳过；
+  // 若放在全局 1MB 解析之后，>1MB 的请求已被 413 拒绝，这里的 8MB 上限将失效（M2）。
+  // content-length 预检：超限直接 413，不必等解析完再被限流/校验拦下（R5）。
+  app.use('/api/upload', (req, res, next) => {
+    const len = Number(req.headers['content-length']);
+    if (Number.isFinite(len) && len > UPLOAD_BODY_LIMIT) {
+      return res.status(413).json({ code: 1, message: '请求体过大' });
+    }
+    next();
+  });
+  app.use('/api/upload', express.json({ limit: UPLOAD_BODY_LIMIT }));
+  app.use('/api/upload', express.urlencoded({ extended: true, limit: UPLOAD_BODY_LIMIT }));
+
+  // 其它业务路由统一 1MB：避免匿名用户用超大 JSON 触发内存放大（M2）
+  app.use(express.json({ limit: '1mb' })); // 解析 JSON 请求体
+  app.use(express.urlencoded({ extended: true, limit: '1mb' }));
   app.use('/uploads', express.static(config.UPLOAD_DIR)); // 商品图片静态访问（本地存储模式）
 
   // 业务路由挂载
@@ -145,6 +162,12 @@ function createApp() {
     if (err && err.type === 'entity.parse.failed') {
       log.warn({ err, method: req.method, url: req.originalUrl }, 'invalid request body');
       return res.status(400).json({ code: 1, message: '请求体格式错误' });
+    }
+    // body-parser 的超限错误（entity.too.large，status=413）不能被统一 500 吞掉，
+    // 否则客户端无法区分「请求体过大」与「服务端故障」（M2 验收要求返回 413）。
+    if (err && err.type === 'entity.too.large') {
+      log.warn({ err, method: req.method, url: req.originalUrl }, 'request body too large');
+      return res.status(413).json({ code: 1, message: '请求体过大' });
     }
     // 日志中保留完整错误堆栈与请求上下文（不包含响应体，敏感信息由 logger redact 脱敏）
     log.error({ err, method: req.method, url: req.originalUrl }, 'unhandled server error');
