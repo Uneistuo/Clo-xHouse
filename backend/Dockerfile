@@ -2,11 +2,10 @@
 # 后端依赖 mysql2（连接云托管 MySQL），Node 18+ 即可；沿用 node:22 保持一致
 FROM node:22-alpine
 
-# 时区设为东八区，保证 nowStr() 生成北京时间（授权到期/订单时间比较依赖服务器本地时间）
-# Alpine 官方源（dl-cdn.alpinelinux.org）在云托管环境常不可达，先换成腾讯镜像源；
-# tzdata 必须安装成功：静默跳过会让镜像缺少时区数据、行为不确定，失败应直接中断构建（S3）
-RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.tencent.com/alpine|g' /etc/apk/repositories && \
-    apk add --no-cache tzdata
+# 时区设为东八区。Node 22 自带完整 ICU 时区数据，TZ=Asia/Shanghai 直接对 Node 生效；
+# 应用的 nowStr() 也显式按 UTC+8 计算，不依赖 musl 的 /usr/share/zoneinfo。
+# 故意不安装 tzdata：避免依赖 apk 镜像源（腾讯镜像未同步 Alpine 3.24，会导致构建失败）。
+# 如将来容器内有 shell 脚本需要 date 的本地时区，再单独评估安装。
 ENV TZ=Asia/Shanghai
 
 # 生产模式：未配置 JWT_SECRET 环境变量时服务将拒绝启动（安全要求，P0-1）
