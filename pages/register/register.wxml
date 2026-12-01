@@ -36,16 +36,24 @@
 
     <!-- ===== 第 1 步：注册账号 ===== -->
     <view class="panel" wx:if="{{step === 1}}">
-      <view class="field {{focusField === 'username' ? 'is-focus' : ''}} {{usernameError ? 'is-error' : ''}}">
-        <view class="field-label">账号</view>
-        <input class="field-input" placeholder="3-20 位字母、数字或下划线" value="{{username}}"
-               bindinput="onUsernameInput" bindfocus="onFocus" bindblur="onBlur" data-name="username"
-               placeholder-class="ph" aria-label="账号" />
+      <view class="field {{focusField === 'phone' ? 'is-focus' : ''}} {{phoneError ? 'is-error' : ''}}">
+        <view class="field-label">手机号</view>
+        <input class="field-input" type="number" maxlength="11" placeholder="请输入 11 位手机号" value="{{phone}}"
+               bindinput="onPhoneInput" bindfocus="onFocus" bindblur="onBlur" data-name="phone"
+               placeholder-class="ph" aria-label="手机号" />
       </view>
-      <view wx:if="{{usernameError}}" class="field-tip">
-        {{usernameError}}
+      <view wx:if="{{phoneError}}" class="field-tip">
+        {{phoneError}}
         <text wx:if="{{registerConflict}}" class="tip-link" bindtap="goLogin">去登录</text>
       </view>
+
+      <view class="field {{focusField === 'nickname' ? 'is-focus' : ''}} {{nicknameError ? 'is-error' : ''}}">
+        <view class="field-label">账号昵称</view>
+        <input class="field-input" maxlength="20" placeholder="汉字或英文开头，2-20 位" value="{{nickname}}"
+               bindinput="onNicknameInput" bindfocus="onFocus" bindblur="onBlur" data-name="nickname"
+               placeholder-class="ph" aria-label="账号昵称" />
+      </view>
+      <view wx:if="{{nicknameError}}" class="field-tip">{{nicknameError}}</view>
 
       <view class="field pwd-field {{focusField === 'password' ? 'is-focus' : ''}} {{passwordError ? 'is-error' : ''}}">
         <view class="field-label">密码</view>
@@ -72,7 +80,7 @@
       <button class="login-btn {{loading ? 'btn-loading' : ''}}" bindtap="handleRegister" disabled="{{loading}}">
         {{loading ? '注册中…' : '注 册'}}
       </button>
-      <view class="register-hint">注册后即可创建自己的店铺，或凭店铺码加入已有店铺</view>
+      <view class="register-hint">登录账号由系统派发（如 Kx3045），注册成功后可在下一步查看</view>
     </view>
 
     <!-- ===== 第 2 步：绑定店铺 ===== -->
@@ -124,7 +132,11 @@
 
       <view class="info-card">
         <view class="info-row">
-          <text class="info-label">账号</text>
+          <text class="info-label">昵称</text>
+          <text class="info-value">{{adminInfo.nickname}}</text>
+        </view>
+        <view class="info-row">
+          <text class="info-label">登录账号</text>
           <text class="info-value">{{adminInfo.username}}</text>
         </view>
         <view class="info-row">

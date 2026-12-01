@@ -24,7 +24,9 @@ CREATE TABLE IF NOT EXISTS store (
 -- is_platform：平台管理员标记（小程序管理员，可控制各店铺开单白名单）
 CREATE TABLE IF NOT EXISTS admin (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,  -- 管理员ID
-  username    VARCHAR(32) NOT NULL UNIQUE,              -- 商家账号
+  username    VARCHAR(32) NOT NULL UNIQUE,              -- 商家账号（注册时系统派发：1 位大写字母 + 1 位小写字母 + 4 位数字）
+  phone       VARCHAR(20) NOT NULL DEFAULT '',          -- 手机号（注册填写，唯一性由业务层校验）
+  nickname    VARCHAR(30) NOT NULL DEFAULT '',          -- 账号昵称（汉字/英文开头，展示用）
   password    VARCHAR(80) NOT NULL,                     -- 密码（bcrypt 加密存储）
   store_id    INT UNSIGNED NOT NULL DEFAULT 0,          -- 绑定店铺ID（0=未绑定，关联 store.id）
   role        VARCHAR(16) NOT NULL DEFAULT 'staff',     -- 角色：owner 店主 / staff 员工

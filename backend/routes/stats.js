@@ -10,6 +10,7 @@
  */
 const express = require('express');
 const router = express.Router();
+const { publicMessage } = require('../utils/errors');
 const { db, nowStr, daysAgoStr } = require('../db');
 const auth = require('../middleware/auth');
 const requireStore = require('../middleware/requireStore');
@@ -222,7 +223,7 @@ router.get('/dashboard', async (req, res) => {
       }
     });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 

@@ -7,6 +7,7 @@
  */
 const express = require('express');
 const router = express.Router();
+const { publicMessage } = require('../utils/errors');
 const { db } = require('../db');
 const auth = require('../middleware/auth');
 const requireStore = require('../middleware/requireStore');
@@ -91,7 +92,7 @@ router.get('/', async (req, res) => {
     );
     res.json({ code: 0, data: list });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -113,7 +114,7 @@ router.post('/', async (req, res) => {
     ]);
     res.json({ code: 0, data: { id: info.insertId } });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -138,7 +139,7 @@ router.put('/:id', async (req, res) => {
     await db.run('UPDATE goods_category SET name = ?, sort = ? WHERE id = ?', [name, sort, c.id]);
     res.json({ code: 0, message: '保存成功' });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -160,7 +161,7 @@ router.delete('/:id', async (req, res) => {
     await db.run('DELETE FROM goods_category WHERE id = ?', [c.id]);
     res.json({ code: 0, message: '已删除' });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -186,7 +187,7 @@ router.post('/sort', async (req, res) => {
     }
     res.json({ code: 0, message: '排序已保存' });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 

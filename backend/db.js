@@ -191,6 +191,21 @@ async function init() {
       'idx_customer_store_birthday',
       'ALTER TABLE customer ADD INDEX idx_customer_store_birthday (store_id, birthday)'
     );
+    // 2.8) admin 表增加 phone / nickname（注册升级：账号由系统派发，用户填手机号 + 昵称 + 密码）
+    const [adminPhoneCols] = await conn.query("SHOW COLUMNS FROM admin LIKE 'phone'");
+    if (adminPhoneCols.length === 0) {
+      await conn.query(
+        "ALTER TABLE admin ADD COLUMN phone VARCHAR(20) NOT NULL DEFAULT '' AFTER username, " +
+          "ADD COLUMN nickname VARCHAR(30) NOT NULL DEFAULT '' AFTER phone"
+      );
+      logger.info('[migrate] admin 表已增加 phone / nickname（系统派发账号注册）列');
+    }
+    // 2.9) admin 表增加 token_version：改密码后自增，使所有已签发的旧 Token 立即失效
+    const [adminTvCols] = await conn.query("SHOW COLUMNS FROM admin LIKE 'token_version'");
+    if (adminTvCols.length === 0) {
+      await conn.query('ALTER TABLE admin ADD COLUMN token_version INT NOT NULL DEFAULT 0 AFTER is_platform');
+      logger.info('[migrate] admin 表已增加 token_version（改密码后旧 Token 失效）列');
+    }
     // 会员查找（store_id, phone）已有唯一索引 uniq_customer_store_phone 覆盖，无需重复添加
 
     // 1) 确保存在默认店铺（首个启动时创建，不预置开单授权；需平台管理员授权后才能开单）

@@ -10,6 +10,7 @@ const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
 const fs = require('fs');
+const rateLimit = require('express-rate-limit');
 const config = require('./config');
 const logger = require('./utils/logger');
 const { init, closePool, db } = require('./db');
@@ -44,6 +45,22 @@ function createApp() {
 
   // 位于微信云托管网关之后：信任第一层代理的 X-Forwarded-For，保证限流按真实客户端 IP 统计
   app.set('trust proxy', 1);
+
+  // 全局限流：兜住登录/上传以外的接口（每 IP 每分钟 600 次）。
+  // 登录/注册与 base64 上传另有更严格的独立限流，二者叠加生效。
+  app.use(
+    '/api',
+    rateLimit({
+      windowMs: 60 * 1000,
+      max: 600,
+      standardHeaders: true,
+      legacyHeaders: false,
+      handler: (req, res) => {
+        logger.warn({ ip: req.ip, url: req.originalUrl }, 'global rate limit exceeded');
+        res.status(429).json({ code: 1, message: '请求过于频繁，请稍后再试' });
+      }
+    })
+  );
 
   // 确保图片上传目录存在（未配置 COS 时本地保存）
   fs.mkdirSync(config.UPLOAD_DIR, { recursive: true });

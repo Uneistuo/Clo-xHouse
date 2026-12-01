@@ -16,6 +16,7 @@
  */
 const express = require('express');
 const router = express.Router();
+const { publicMessage } = require('../utils/errors');
 const { db, nowStr } = require('../db');
 const auth = require('../middleware/auth');
 const requireStore = require('../middleware/requireStore');
@@ -204,7 +205,7 @@ router.get('/exists', async (req, res) => {
       }
     });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -275,7 +276,7 @@ router.post('/', async (req, res) => {
     if (e.code === 'ER_DUP_ENTRY') {
       return res.json({ code: 1, message: '该手机号已是本店会员' });
     }
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -299,7 +300,7 @@ router.post('/match', async (req, res) => {
     }));
     res.json({ code: 0, data: { list } });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -307,7 +308,7 @@ router.post('/match', async (req, res) => {
 router.get('/list', async (req, res) => {
   try {
     const { keyword = '', page = 1, pageSize = 20 } = req.query;
-    const size = Math.min(parseInt(pageSize, 10) || 20, 100);
+    const size = Math.min(parseInt(pageSize, 10) || 20, 200);
     const cur = Math.max(parseInt(page, 10) || 1, 1);
 
     let where = ' WHERE c.store_id = ?';
@@ -334,7 +335,7 @@ router.get('/list', async (req, res) => {
       data: { list: rows.map(mapCustomer), total: totalRow.c, page: cur, pageSize: size }
     });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -353,7 +354,7 @@ router.get('/:id', async (req, res) => {
     if (!row) return res.json({ code: 1, message: '会员不存在' });
     res.json({ code: 0, data: mapCustomer(row) });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -363,7 +364,7 @@ router.get('/:id/orders', async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!id) return res.json({ code: 1, message: '参数错误' });
     const { page = 1, pageSize = 20 } = req.query;
-    const size = Math.min(parseInt(pageSize, 10) || 20, 100);
+    const size = Math.min(parseInt(pageSize, 10) || 20, 200);
     const cur = Math.max(parseInt(page, 10) || 1, 1);
 
     // 先确认会员属于本店
@@ -388,7 +389,7 @@ router.get('/:id/orders', async (req, res) => {
       data: { list, total: totalRow.c, page: cur, pageSize: size }
     });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -433,7 +434,7 @@ router.put('/:id', async (req, res) => {
     await db.run(`UPDATE customer SET ${sets.join(', ')} WHERE id = ?`, params);
     res.json({ code: 0, message: '已保存' });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -446,7 +447,7 @@ router.delete('/:id', async (req, res) => {
     if (!r.changes) return res.json({ code: 1, message: '会员不存在' });
     res.json({ code: 0, message: '会员已删除' });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 

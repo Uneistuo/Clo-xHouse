@@ -36,47 +36,76 @@ const ADMIN_VIEW = {
 };
 
 describe('POST /api/auth/register', () => {
-  test('缺少账号密码 -> code=1', async () => {
+  const VALID_BODY = { phone: '13800138000', nickname: '陈裁缝', password: '123456' };
+
+  test('缺少手机号/昵称/密码 -> code=1', async () => {
     const res = await request(app).post('/api/auth/register').send({});
     expect(res.status).toBe(200);
     expect(res.body.code).toBe(1);
-    expect(res.body.message).toContain('账号');
+    expect(res.body.message).toContain('手机号');
   });
 
-  test('账号格式非法 -> code=1', async () => {
-    const res = await request(app).post('/api/auth/register').send({ username: 'a', password: '123456' });
+  test('手机号格式非法 -> code=1', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...VALID_BODY, phone: '12345' });
     expect(res.body.code).toBe(1);
-    expect(res.body.message).toContain('3-20');
+    expect(res.body.message).toContain('手机号');
+  });
+
+  test('昵称格式非法 -> code=1', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...VALID_BODY, nickname: '123裁' });
+    expect(res.body.code).toBe(1);
+    expect(res.body.message).toContain('昵称');
   });
 
   test('密码过短 -> code=1', async () => {
-    const res = await request(app).post('/api/auth/register').send({ username: 'shop01', password: '123' });
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...VALID_BODY, password: '123' });
     expect(res.body.code).toBe(1);
     expect(res.body.message).toContain('密码长度');
   });
 
-  test('账号已存在 -> code=1', async () => {
+  test('手机号已被注册 -> code=1', async () => {
     mockDb.get.mockResolvedValueOnce({ id: 1 });
-    const res = await request(app).post('/api/auth/register').send({ username: 'shop01', password: '123456' });
+    const res = await request(app).post('/api/auth/register').send(VALID_BODY);
     expect(res.body.code).toBe(1);
     expect(res.body.message).toContain('已被注册');
   });
 
-  test('注册成功 -> 返回 token 与 admin 信息', async () => {
+  test('注册成功 -> 系统派发账号（1 位大写 + 1 位小写 + 4 位数字）', async () => {
     mockDb.get
-      .mockResolvedValueOnce(null) // 查重：不存在
-      .mockResolvedValueOnce(ADMIN_VIEW); // findAdminView
+      .mockResolvedValueOnce(null) // 手机号查重：不存在
+      .mockResolvedValueOnce({ ...ADMIN_VIEW, username: 'Kx3045', nickname: '陈裁缝' }); // findAdminView
     mockDb.run.mockResolvedValue({ insertId: 1, changes: 1 });
 
-    const res = await request(app).post('/api/auth/register').send({ username: 'shop01', password: '123456' });
+    const res = await request(app).post('/api/auth/register').send(VALID_BODY);
     expect(res.status).toBe(200);
     expect(res.body.code).toBe(0);
     expect(res.body.data.token).toBeTruthy();
-    expect(res.body.data.admin.username).toBe('shop01');
-    // 密码必须以 bcrypt 哈希写入，而非明文
-    const insertedPwd = mockDb.run.mock.calls[0][1][1];
-    expect(insertedPwd).not.toBe('123456');
-    expect(bcrypt.compareSync('123456', insertedPwd)).toBe(true);
+    expect(res.body.data.admin.username).toMatch(/^[A-Z][a-z]\d{4}$/);
+    expect(res.body.data.admin.nickname).toBe('陈裁缝');
+    // 派发账号 + bcrypt 密码 + 手机号 + 昵称 写入 admin 表
+    const [sql, params] = mockDb.run.mock.calls[0];
+    expect(sql).toContain('INSERT INTO admin');
+    expect(params[0]).toMatch(/^[A-Z][a-z]\d{4}$/);
+    expect(bcrypt.compareSync('123456', params[1])).toBe(true);
+    expect(params[2]).toBe('陈裁缝');
+    expect(params[3]).toBe('13800138000');
+  });
+
+  test('派发撞号（ER_DUP_ENTRY）自动重试', async () => {
+    mockDb.get.mockResolvedValueOnce(null).mockResolvedValueOnce(ADMIN_VIEW);
+    mockDb.run
+      .mockRejectedValueOnce(Object.assign(new Error('Duplicate entry'), { code: 'ER_DUP_ENTRY' }))
+      .mockResolvedValueOnce({ insertId: 2, changes: 1 });
+
+    const res = await request(app).post('/api/auth/register').send(VALID_BODY);
+    expect(res.body.code).toBe(0);
+    expect(mockDb.run).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -138,6 +167,34 @@ describe('POST /api/auth/login', () => {
       role: 'owner',
       isPlatform: true
     });
+  });
+
+  test('手机号登录 -> 与派发账号等效（username OR phone 查询）', async () => {
+    mockDb.get
+      .mockResolvedValueOnce({
+        id: 1,
+        username: 'Kx3045',
+        password: bcrypt.hashSync('123456', 10),
+        store_id: 3,
+        role: 'owner',
+        is_platform: 0
+      })
+      .mockResolvedValueOnce({
+        id: 1,
+        username: 'Kx3045',
+        store_id: 3,
+        role: 'owner',
+        is_platform: 0,
+        store_name: '测试店铺',
+        bind_code: 'ABCD2345'
+      });
+
+    const res = await request(app).post('/api/auth/login').send({ username: '13800138000', password: '123456' });
+    expect(res.body.code).toBe(0);
+    // 查询同时命中 username 与 phone 两个条件
+    expect(mockDb.get.mock.calls[0][1]).toEqual(['13800138000', '13800138000']);
+    expect(mockDb.get.mock.calls[0][0]).toContain('username = ? OR phone = ?');
+    expect(res.body.data.admin.username).toBe('Kx3045');
   });
 });
 

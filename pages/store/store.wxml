@@ -41,16 +41,16 @@
         <view class="member-section">
           <view class="member-title">店铺成员（{{members.length}}）</view>
           <view class="member-item" wx:for="{{members}}" wx:key="id"
-                aria-label="成员 {{item.username}}，{{item.role === 'owner' ? '店主' : '员工'}}">
+                aria-label="成员 {{item.nickname || item.username}}，{{item.role === 'owner' ? '店主' : '员工'}}">
             <view class="member-info">
-              <view class="member-name">{{item.username}}</view>
+              <view class="member-name">{{item.nickname || item.username}}</view>
               <view class="member-role {{item.role === 'owner' ? 'role-owner' : ''}}">
                 {{item.role === 'owner' ? '店主' : '员工'}}
               </view>
             </view>
             <view class="member-remove" wx:if="{{role === 'owner' && item.role !== 'owner'}}"
-                  data-id="{{item.id}}" data-name="{{item.username}}" bindtap="handleRemoveMember"
-                  aria-role="button" aria-label="移除成员 {{item.username}}">移除</view>
+                  data-id="{{item.id}}" data-name="{{item.nickname || item.username}}" bindtap="handleRemoveMember"
+                  aria-role="button" aria-label="移除成员 {{item.nickname || item.username}}">移除</view>
           </view>
 
           <!-- 注册店铺：店主名下不满 3 家时显示（满 3 家自动隐藏） -->

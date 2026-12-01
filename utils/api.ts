@@ -6,19 +6,20 @@
 //
 /**
  * ⚠️【换环境只需修改下方 CloudConfig 常量】⚠️
- * 开发者工具 / 真机调试时修改下列值即可切换到不同云托管环境，生产发布不需改代码。
- * - baseUrl：云托管公网默认域名（仅供测试，微信不允许配置为正式环境服务器域名）
- * - env：云托管服务所属环境 ID（可能与 app.js 中 wx.cloud.init 的开发环境不同）
- * - service：云托管控制台「服务列表」里的服务名
- * - useContainer：关闭后回退 wx.request 域名直连（需域名已在合法域名列表内）
- * - forceCloud：开启后开发者工具也直连云托管（本地未安装 MySQL）
+ * 后端已从微信云托管迁到自建服务器（阿里云 ECS：Nginx + Express + MySQL），
+ * 默认走 wx.request 域名直连；云托管通道保留但已关闭（useContainer=false）。
+ * - baseUrl：自建服务器地址（已备案域名 + Let's Encrypt HTTPS）。如需临时切回 IP，改成 http://121.41.191.10。
+ *            小程序后台「开发设置-服务器域名」已需配置 request 合法域名 https://caijian.shop。
+ * - localBaseUrl / useLocalBackend：想连本机 127.0.0.1:3000 的后端时把 useLocalBackend 置 true（仅开发者工具生效）。
+ * - env / service / useContainer：原云托管配置，仅 useContainer=true 时才生效。
  */
 export const CloudConfig = {
-  baseUrl: 'https://express-3how-324239-10-1501349049.sh.run.tcloudbase.com',
+  baseUrl: 'https://caijian.shop',
+  localBaseUrl: 'http://127.0.0.1:3000',
+  useLocalBackend: false,
   env: 'prod-d3glxidf70a368a07',
   service: 'express-3how',
-  useContainer: true,
-  forceCloud: true
+  useContainer: false
 } as const;
 
 /**
@@ -35,11 +36,12 @@ function detectDevtools(): boolean {
   }
 }
 
-const DEV_BASE = 'http://127.0.0.1:3000';
 const IS_DEVTOOLS = detectDevtools();
 
-// BASE_URL：所有请求与商品图片的地址前缀（devtools 且未强制云托管时用本地后端，其余用云托管域名）
-export const BASE_URL: string = IS_DEVTOOLS && !CloudConfig.forceCloud ? DEV_BASE : CloudConfig.baseUrl;
+// BASE_URL：所有请求与商品图片的地址前缀。
+// 只有显式开启 useLocalBackend 且运行在开发者工具时才连本机后端，其余（含真机）一律连自建服务器。
+export const BASE_URL: string =
+  IS_DEVTOOLS && CloudConfig.useLocalBackend ? CloudConfig.localBaseUrl : CloudConfig.baseUrl;
 
 /** 是否可走云托管调用通道（免服务器域名白名单/备案校验） */
 function canCallContainer(): boolean {

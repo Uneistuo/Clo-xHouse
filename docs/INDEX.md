@@ -10,6 +10,7 @@
 | ---------------- | ----------------------------------- | ------------------------------------------ |
 | 设计方案 v2.0    | `docs/DESIGN-SPEC-V2.md`            | 小程序端完整设计规范                       |
 | Web 设计方案     | `docs/DESIGN-SPEC-WEB.md`           | Web 管理后台设计规范                       |
+| **Web 后台提示** | `docs/DESIGN-PROMPT-WEB-ADMIN.md`   | **商家后台视觉 + 动态能力 → AI 提示词**    |
 | 小程序优化方案   | `docs/OPTIMIZATION-PLAN-MINIAPP.md` | 性能 + 体验优化 14 项                      |
 | Web 优化方案     | `docs/OPTIMIZATION-PLAN-WEB.md`     | 架构 + 体验优化 12 项                      |
 | **视觉对齐方案** | `docs/ALIGNMENT-SPEC.md`            | **8pt 网格 + 三层 Token + 对齐规则速查卡** |

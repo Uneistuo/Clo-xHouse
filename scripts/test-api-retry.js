@@ -1,8 +1,11 @@
 /**
  * M1 / R2 自动化回归：utils/api.ts 的请求重试策略
  *
- * 流程：用项目 tsconfig 把 utils/*.ts 编译到临时目录 → mock wx.cloud.callContainer
+ * 流程：用项目 tsconfig 把 utils/*.ts 编译到临时目录 → mock wx.request
  * 断言：写请求不重试、GET 重试一次、上传（retryOnWrite）仅 502/503 重试一次。
+ *
+ * 注：v1.20 起后端改为自建服务器直连（CloudConfig.useContainer=false），
+ * 请求统一走 wx.request，故此处 mock 通道由 wx.cloud.callContainer 改为 wx.request。
  *
  * 用法：npm run test:api
  */
@@ -42,11 +45,9 @@ function makeWx(handler) {
     reLaunch() {},
     showToast() {},
     getDeviceInfo: () => ({ platform: 'ios' }),
-    cloud: {
-      callContainer(opts) {
-        calls += 1;
-        handler(opts, calls);
-      }
+    request(opts) {
+      calls += 1;
+      handler(opts, calls);
     }
   };
   return { wx, count: () => calls };
@@ -84,7 +85,7 @@ async function run() {
     );
     global.wx = wx;
     await call({ url: '/api/orders', method: 'POST', data: {} }).catch(() => {});
-    check('POST + 502 -> callContainer 调用次数', count(), 1);
+    check('POST + 502 -> wx.request 调用次数', count(), 1);
   }
 
   // R2-2：POST 遇网络失败不重试（M1 网络路径）
@@ -92,7 +93,7 @@ async function run() {
     const { wx, count } = makeWx((opts) => opts.fail({ errMsg: 'request:fail' }));
     global.wx = wx;
     await call({ url: '/api/orders', method: 'POST', data: {} }).catch(() => {});
-    check('POST + 网络失败 -> callContainer 调用次数', count(), 1);
+    check('POST + 网络失败 -> wx.request 调用次数', count(), 1);
   }
 
   // R2-3：GET 遇 502（首次）重试 1 次后成功
@@ -104,7 +105,7 @@ async function run() {
     );
     global.wx = wx;
     await call({ url: '/api/goods', method: 'GET', data: {} }).catch(() => {});
-    check('GET + 502 -> callContainer 调用次数（含 1 次重试）', count(), 2);
+    check('GET + 502 -> wx.request 调用次数（含 1 次重试）', count(), 2);
   }
 
   // R4：上传 POST 遇 503（首次）retryOnWrite -> 重试 1 次成功

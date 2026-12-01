@@ -22,11 +22,16 @@ module.exports = async function auth(req, res, next) {
   }
   try {
     // 以数据库中的最新账号状态为准（账号被删 / 绑定关系变更即时生效）
-    const admin = await db.get('SELECT id, username, store_id, role, is_platform FROM admin WHERE id = ?', [
-      payload.id
-    ]);
+    const admin = await db.get(
+      'SELECT id, username, store_id, role, is_platform, token_version FROM admin WHERE id = ?',
+      [payload.id]
+    );
     if (!admin) {
       return res.status(401).json({ code: 401, message: '账号不存在，请重新登录' });
+    }
+    // 改密码等操作会自增 token_version，旧 Token 立即失效（payload.tv 缺省按 0 兼容老 Token）
+    if (Number(payload.tv || 0) !== Number(admin.token_version || 0)) {
+      return res.status(401).json({ code: 401, message: '登录状态已失效，请重新登录' });
     }
     req.admin = {
       id: admin.id,

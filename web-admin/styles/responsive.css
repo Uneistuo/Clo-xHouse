@@ -1,0 +1,279 @@
+/* ============================================================
+   web/styles/responsive.css —— 响应式布局与无障碍降级
+   ============================================================ */
+/* ========== 响应式 ========== */
+@media (max-width: 768px) {
+  .layout {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+    box-shadow: var(--shadow-soft-1);
+    border-right: none;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .side-head {
+    padding: 12px 16px;
+  }
+  .side-collapse {
+    display: none; /* 移动端侧栏是横向条，不需要折叠 */
+  }
+  .sidebar nav {
+    display: flex;
+    overflow-x: auto;
+    padding: 6px 8px;
+  }
+  .sidebar nav a {
+    padding: 10px 14px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+    font-size: 13px;
+    margin: 0 4px;
+  }
+  .sidebar nav a.active {
+    background: var(--primary-tint);
+  }
+  /* 移动端：扁平化分组，隐藏小标题，导航改为横向滚动 */
+  .sidebar nav .nav-group {
+    display: contents;
+  }
+  .sidebar nav .nav-group-title {
+    display: none;
+  }
+  /* 底部改为一行：店铺卡片（占满）+ 主题分段 */
+  .side-foot {
+    flex-direction: row;
+    /* 卡片展开变高时，主题按钮对齐到底部（与店铺行齐平），不要垂直居中悬空 */
+    align-items: flex-end;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .store-panel {
+    flex: 1;
+    min-width: 0;
+  }
+  .foot-bar {
+    flex: 0 0 auto;
+  }
+  .theme-switch {
+    flex: 0 0 auto;
+  }
+  .theme-opt-label {
+    display: none; /* 窄屏只留图标，节省宽度 */
+  }
+  .theme-opt {
+    padding: 7px 10px;
+  }
+  .user-card .user-caret {
+    display: none;
+  }
+  .main {
+    padding: 18px 16px;
+  }
+  .billing-wrap {
+    flex-direction: column;
+  }
+  .cart-panel {
+    width: 100%;
+    position: static;
+  }
+  .modal {
+    width: 100%;
+    padding: 22px;
+  }
+  .auth-card {
+    width: 100%;
+    padding: 32px 24px;
+  }
+}
+
+/* ========== 兼容 / 无障碍降级 ========== */
+/* 不支持 backdrop-filter：玻璃退化为纯半透明底，仍可读 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sidebar,
+  .auth-card,
+  .modal,
+  .toast {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.94);
+  }
+  .glass-wash {
+    background: rgba(255, 255, 255, 0.92);
+  }
+  .glass-card,
+  .glass-dense,
+  .glass-overlay {
+    background: #ffffff;
+  }
+  .toast {
+    background: rgba(29, 34, 43, 0.92);
+  }
+  .modal-mask {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* 降低透明度：玻璃退化为不透明纯色底 */
+@media (prefers-reduced-transparency: reduce) {
+  .sidebar,
+  .auth-card,
+  .modal,
+  .toast {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-wash {
+    background: rgba(255, 255, 255, 0.92);
+  }
+  .glass-card,
+  .glass-dense,
+  .glass-overlay {
+    background: #ffffff;
+  }
+  .sidebar {
+    background: #ffffff;
+  }
+  .auth-card {
+    background: #ffffff;
+  }
+  .modal {
+    background: #ffffff;
+  }
+  .toast {
+    background: rgba(29, 34, 43, 0.96);
+  }
+  .modal-mask {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* 减少动态效果：过渡与动画静止，按压不做缩放 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  .btn:hover:not(:disabled),
+  .btn:active:not(:disabled),
+  .g-item:hover {
+    transform: none;
+  }
+}
+/* 增强对比度：文字加深、描边实心 */
+@media (prefers-contrast: more) {
+  :root {
+    --text-1: #0c1016;
+    --text-2: #3c434f;
+    --text-3: #5f6874;
+    --hairline: rgba(29, 34, 43, 0.25);
+    --border: rgba(29, 34, 43, 0.35);
+    --divider: rgba(29, 34, 43, 0.25);
+    --glass-border: rgba(29, 34, 43, 0.28);
+  }
+  .card,
+  .stat-card,
+  .g-item,
+  .auth-card,
+  .modal {
+    background: #ffffff;
+  }
+  .sidebar {
+    background: #ffffff;
+  }
+}
+
+/* 暗色 + 高对比：保持深色表面，仅提升文字与描边对比 */
+@media (prefers-contrast: more) {
+  :root[data-theme='dark'] {
+    --text-1: #ffffff;
+    --text-2: #dbe2ee;
+    --text-3: #b6c0d1;
+    --hairline: rgba(255, 255, 255, 0.32);
+    --border: rgba(255, 255, 255, 0.42);
+    --divider: rgba(255, 255, 255, 0.32);
+    --glass-border: rgba(255, 255, 255, 0.4);
+  }
+  :root[data-theme='dark'] .card,
+  :root[data-theme='dark'] .stat-card,
+  :root[data-theme='dark'] .g-item,
+  :root[data-theme='dark'] .auth-card,
+  :root[data-theme='dark'] .modal {
+    background: #1b2130;
+  }
+  :root[data-theme='dark'] .sidebar {
+    background: #151a26;
+  }
+}
+
+/* ============================================================
+   补充断点：原实现只有 768px 一档，769–1024 区间内容区被侧栏挤压。
+   顺序：先 1024（宽），后 768（窄），窄屏规则后写以覆盖前者。
+   ============================================================ */
+@media (max-width: 1024px) {
+  :root {
+    --main-padding-x: 22px;
+  }
+  .main {
+    padding: 22px var(--main-padding-x);
+  }
+  .card {
+    padding: 18px;
+  }
+  .row > * {
+    min-width: 110px;
+  }
+  .page-title {
+    font-size: 19px;
+    margin-bottom: 18px;
+  }
+}
+
+/* 触屏设备：放大小控件，满足 40–44px 触控目标 */
+@media (max-width: 768px) {
+  .btn.small {
+    padding: 9px 16px;
+    font-size: 13px;
+  }
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .sidebar nav a {
+    min-height: 44px;
+  }
+  .user-card {
+    min-height: 44px;
+  }
+  .pager {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  /* 表格滚动容器在触屏上给出可见提示 */
+  .table-wrap {
+    position: relative;
+  }
+  .table-wrap table {
+    min-width: 620px;
+  }
+  /* 统计卡两列排布，避免窄屏下一列拉得过长 */
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    padding: 14px;
+  }
+  /* 横向导航不显示滚动条，减少视觉噪音 */
+  .sidebar nav {
+    scrollbar-width: none;
+  }
+  .sidebar nav::-webkit-scrollbar {
+    display: none;
+  }
+}

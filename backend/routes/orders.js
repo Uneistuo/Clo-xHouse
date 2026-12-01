@@ -9,6 +9,7 @@
  */
 const express = require('express');
 const router = express.Router();
+const { publicMessage } = require('../utils/errors');
 const { db, nowStr, daysAgoStr } = require('../db');
 const auth = require('../middleware/auth');
 const requireStore = require('../middleware/requireStore');
@@ -278,7 +279,7 @@ router.post('/', async (req, res) => {
 
     res.json({ code: 0, data: result, message: '开单成功' });
   } catch (e) {
-    res.json({ code: 1, message: e.message || '开单失败' });
+    res.json({ code: 1, message: publicMessage(e, '开单失败') });
   }
 });
 
@@ -327,7 +328,7 @@ router.get('/', async (req, res) => {
 
     res.json({ code: 0, data: { list, total: totalRow.c, page: cur, pageSize: size } });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -342,7 +343,7 @@ router.get('/:id', async (req, res) => {
     order.items = await db.all('SELECT * FROM order_item WHERE order_id = ? ORDER BY id ASC', [order.id]);
     res.json({ code: 0, data: order });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -379,7 +380,7 @@ router.put('/:id/status', async (req, res) => {
     }
     res.json({ code: 0, message: `订单已${STATUS[target]}` });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -396,21 +397,23 @@ router.post('/:id/cancel', async (req, res) => {
     }
     try {
       await db.transaction(async (tx) => {
+        const now = nowStr();
+        // 原子抢占状态：只有仍处于可取消状态时才更新成功。
+        // 否则并发两次请求都会通过事务外的状态检查，导致库存被归还两次。
+        const moved = await tx.run(
+          "UPDATE orders SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ? AND store_id = ? AND status IN ('pending','paid')",
+          [now, now, order.id, req.admin.storeId]
+        );
+        if (moved.changes === 0) throw new Error('订单状态已变更，请刷新后重试');
         const items = await tx.all('SELECT * FROM order_item WHERE order_id = ?', [order.id]);
         await restoreStock(tx, items);
-        const now = nowStr();
-        await tx.run("UPDATE orders SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ?", [
-          now,
-          now,
-          order.id
-        ]);
       });
       res.json({ code: 0, message: '订单已取消，商品库存已归还' });
     } catch (e) {
-      res.json({ code: 1, message: e.message || '取消失败' });
+      res.json({ code: 1, message: publicMessage(e, '取消失败') });
     }
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -427,21 +430,22 @@ router.post('/:id/refund', async (req, res) => {
     }
     try {
       await db.transaction(async (tx) => {
+        const now = nowStr();
+        // 同 cancel：先原子抢占状态，成功后再归还库存，避免并发重复归还
+        const moved = await tx.run(
+          "UPDATE orders SET status = 'refunded', refunded_at = ?, updated_at = ? WHERE id = ? AND store_id = ? AND status IN ('paid','done')",
+          [now, now, order.id, req.admin.storeId]
+        );
+        if (moved.changes === 0) throw new Error('订单状态已变更，请刷新后重试');
         const items = await tx.all('SELECT * FROM order_item WHERE order_id = ?', [order.id]);
         await restoreStock(tx, items);
-        const now = nowStr();
-        await tx.run("UPDATE orders SET status = 'refunded', refunded_at = ?, updated_at = ? WHERE id = ?", [
-          now,
-          now,
-          order.id
-        ]);
       });
       res.json({ code: 0, message: '退款完成，商品库存已归还' });
     } catch (e) {
-      res.json({ code: 1, message: e.message || '退款失败' });
+      res.json({ code: 1, message: publicMessage(e, '退款失败') });
     }
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 

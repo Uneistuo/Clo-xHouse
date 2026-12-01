@@ -7,6 +7,7 @@
  */
 const express = require('express');
 const router = express.Router();
+const { publicMessage } = require('../utils/errors');
 const { db, nowStr } = require('../db');
 const auth = require('../middleware/auth');
 const requirePlatform = require('../middleware/requirePlatform');
@@ -98,7 +99,7 @@ router.get('/stores', async (req, res) => {
     });
     res.json({ code: 0, data: { list } });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -136,7 +137,7 @@ router.post('/stores/:id/billing', async (req, res) => {
       message: expireAt ? `已授权店铺【${store.name}】开单至 ${expireAt}` : `已关闭店铺【${store.name}】的开单权限`
     });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -158,7 +159,7 @@ router.post('/stores/:id/rename', async (req, res) => {
     await db.run('UPDATE store SET name = ?, renamed_at = ? WHERE id = ?', [storeName, nowStr(), store.id]);
     res.json({ code: 0, data: { storeName }, message: `店铺【${store.name}】已改名为【${storeName}】` });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 

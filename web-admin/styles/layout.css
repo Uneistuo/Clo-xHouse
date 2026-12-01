@@ -1,0 +1,709 @@
+/* ============================================================
+   web/styles/layout.css —— 应用骨架、侧边栏与内容区
+
+   侧栏结构：
+     展开态：brand / nav / [店铺卡片 → 展开列表] / [深浅分段 | 收起]
+     折叠态：logo / nav 图标 / 头像 / 深浅单图标 / 展开
+   ============================================================ */
+/* ========== 布局 ========== */
+#app {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ========== 侧边栏 ========== */
+.sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  /* 便签投影需要溢出到侧栏外，否则看不出浮起层次 */
+  overflow: visible;
+  background: var(--sidebar-bg);
+  color: var(--text-1);
+  border-right: 1px solid var(--hairline);
+  box-shadow: var(--shadow-soft-1);
+  -webkit-backdrop-filter: blur(var(--blur-sm)) saturate(140%);
+  backdrop-filter: blur(var(--blur-sm)) saturate(140%);
+  transition: width var(--duration-slow) var(--ease-out);
+  z-index: 50;
+}
+
+/* 顶部：仅品牌 */
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--sidebar-brand-bg);
+  transition:
+    padding var(--duration-slow) var(--ease-out),
+    gap var(--duration-slow) var(--ease-out);
+}
+.side-head .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: gap var(--duration-slow) var(--ease-out);
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--text-1);
+}
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #8a9bf9 0%, #b3a1fb 100%);
+  box-shadow: 0 4px 12px rgba(123, 140, 247, 0.26);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+.brand-text {
+  min-width: 0;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    max-width var(--duration-slow) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+/* 导航 */
+.sidebar nav {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  color: var(--text-2);
+  transition:
+    var(--transition),
+    padding var(--duration-slow) var(--ease-out),
+    margin var(--duration-slow) var(--ease-out),
+    gap var(--duration-slow) var(--ease-out);
+  font-size: 14px;
+  white-space: nowrap;
+  border-radius: 12px;
+  margin: 2px 10px;
+}
+.sidebar nav a .icon {
+  flex-shrink: 0;
+  font-size: 17px;
+}
+.sidebar nav a .nav-label {
+  min-width: 0;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    max-width var(--duration-slow) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+.sidebar nav a:hover {
+  background: var(--surface-hover);
+  color: var(--text-1);
+}
+.sidebar nav a.active {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(123, 140, 247, 0.16);
+}
+.sidebar nav .nav-group + .nav-group {
+  margin-top: 6px;
+}
+.sidebar nav .nav-group-title {
+  padding: 10px 18px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: var(--text-3);
+  max-width: 200px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width var(--duration-slow) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out),
+    padding var(--duration-slow) var(--ease-out);
+}
+
+/* ========== 底部：店铺卡片（原位展开列表） + 主题 / 折叠 ========== */
+.side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 12px;
+  border-top: 1px solid var(--hairline);
+  background: var(--sidebar-user-bg);
+  transition:
+    padding var(--duration-slow) var(--ease-out),
+    gap var(--duration-slow) var(--ease-out);
+}
+
+.store-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+/* 展开：整块就是一张卡片（列表在上、店铺信息固定在底部），从底部长上去 */
+.store-panel.is-open {
+  padding: 6px;
+  background: var(--bg-overlay);
+  border-color: var(--glass-border);
+  box-shadow: var(--shadow-float), var(--inner-light);
+  -webkit-backdrop-filter: blur(var(--blur-lg)) saturate(150%);
+  backdrop-filter: blur(var(--blur-lg)) saturate(150%);
+}
+/* 卡片内分隔：列表区与底部店铺信息
+   注意要清掉 [aria-expanded=true] 带来的整圈描边，否则会在卡片里画出「卡中卡」 */
+.store-panel.is-open .user-card {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 0;
+  border-top: 1px solid var(--divider);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+/* 卡片内悬停：与底部圆形按钮统一的主色淡底，内缩圆角行，不外投影；
+   顶部分隔线保持 --divider，避免被主色描边染成紫线 */
+.store-panel.is-open .user-card:hover {
+  background: var(--primary-tint);
+  border-radius: var(--radius-sm);
+  border-color: transparent;
+  border-top-color: var(--divider);
+  box-shadow: none;
+}
+
+/* 店铺卡片：点击就地展开列表 */
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  /* 与便签卡片同半径，收起时也是一张卡的形态 */
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--text-1);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    var(--transition),
+    width var(--duration-slow) var(--ease-out),
+    gap var(--duration-slow) var(--ease-out),
+    height var(--duration-slow) var(--ease-out),
+    padding var(--duration-slow) var(--ease-out),
+    border-radius var(--duration-slow) var(--ease-out);
+}
+.user-card:hover {
+  /* 悬停只改底色与浮起，不加描边 */
+  background: var(--primary-tint);
+  box-shadow: var(--shadow-soft-1);
+}
+.user-card:active {
+  transform: scale(var(--scale-press));
+}
+.user-card[aria-expanded='true'] {
+  background: var(--surface-hover-strong);
+  border-color: var(--glass-border);
+}
+.user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+  font-size: 14px;
+  font-weight: 700;
+}
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  max-width: 200px;
+  overflow: hidden;
+  line-height: 1.35;
+  transition:
+    max-width var(--duration-slow) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+.user-meta strong {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-meta small {
+  font-size: 11.5px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-caret {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-3);
+  /* 便签向上展开：收起时箭头朝上（向上展开），展开后朝下（收起） */
+  transform: rotate(180deg);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.user-card[aria-expanded='true'] .user-caret {
+  transform: none;
+}
+
+/* 卡片内的列表区：靠 order 显示在店铺信息之上，
+   DOM 顺序仍是「卡片 → 列表」，保证 Tab 从卡片顺序进入列表 */
+.store-panel-body {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: panelUp var(--duration-fast) var(--ease-out) both;
+}
+.store-panel-body[hidden] {
+  display: none;
+}
+@keyframes panelUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.store-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 168px;
+  overflow-y: auto;
+}
+.store-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.store-option:hover {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+}
+.store-option.is-active {
+  /* 当前店铺不再铺底色，靠右侧「当前」标签区分即可 */
+  background: transparent;
+  color: var(--text-1);
+  font-weight: 600;
+  cursor: default;
+}
+.store-option.is-active:hover {
+  background: transparent;
+}
+.store-option-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  /* 主题色圆点：未选中略淡，当前店铺满色 */
+  background: var(--primary);
+  opacity: 0.55;
+}
+.store-option.is-active .store-option-dot {
+  opacity: 1;
+}
+.store-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.store-option-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.store-note-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--divider);
+}
+.store-note-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.store-note-item:hover {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+}
+.store-note-item.is-danger:hover {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+.store-note-loading,
+.store-note-empty {
+  padding: 8px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+/* 底部操作行：左主题、右收起 */
+.foot-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.foot-bar .theme-switch {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 主题分段控件（展开态） */
+.theme-switch {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--glass-border);
+}
+.theme-opt {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+.theme-opt:hover {
+  color: var(--text-1);
+}
+.theme-opt.is-active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(123, 140, 247, 0.28);
+}
+.theme-opt-label {
+  max-width: 100px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width var(--duration-slow) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+.theme-opt .icon {
+  font-size: 14px;
+}
+
+/* 主题单图标按钮（折叠态）：比竖排两个胶囊更克制 */
+.theme-single {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card-strong);
+  color: var(--text-2);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.theme-single:hover {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+}
+.theme-single:active {
+  transform: scale(var(--scale-press));
+}
+.theme-single .icon {
+  font-size: 16px;
+}
+
+/* 折叠 / 展开按钮（底部）：用箭头表达方向，并给出可点按的表面 */
+.side-collapse {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--bg-card-strong);
+  color: var(--text-2);
+  box-shadow: var(--shadow-xs);
+}
+.side-collapse:hover {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+}
+.side-collapse .icon {
+  font-size: 15px;
+  /* 展开态：panel 图标原样（收起） */
+  transform: none;
+  transition: transform var(--duration-normal) var(--ease-out);
+}
+
+/* ============================================================
+   侧栏底部三个圆形控件（头像 / 深浅 / 收起）统一悬停态：
+   主色淡底 + 主色描边 + 主色图标，保证三者反馈完全一致
+   ============================================================ */
+.sidebar .user-card:hover,
+.sidebar .theme-single:hover,
+.sidebar .side-collapse:hover {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+}
+
+/* ========== 主内容区 ========== */
+.main {
+  flex: 1;
+  padding: 26px var(--main-padding-x);
+  max-width: var(--main-max-width);
+  min-width: 0;
+  margin: 0 auto;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  margin-bottom: 10px;
+  min-height: 18px;
+}
+.breadcrumb a {
+  color: var(--text-3);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.breadcrumb a:hover {
+  color: var(--primary-dark);
+}
+.breadcrumb [aria-current='page'] {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.breadcrumb .crumb-sep {
+  color: var(--text-3);
+  opacity: 0.6;
+}
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-1);
+  margin-bottom: 22px;
+  letter-spacing: -0.2px;
+}
+
+/* ========== 侧栏折叠（仅桌面端；移动端保持横向导航） ========== */
+@media (min-width: 769px) {
+  .layout.sidebar-collapsed .sidebar {
+    width: var(--sidebar-collapsed-width);
+  }
+  /* 折叠态：品牌只留 logo */
+  /* 折叠态：文字用「宽度收拢 + 淡出」过渡，而不是 display:none 瞬切 */
+  .layout.sidebar-collapsed .brand-text,
+  .layout.sidebar-collapsed .nav-label,
+  .layout.sidebar-collapsed .user-meta,
+  .layout.sidebar-collapsed .theme-opt-label {
+    max-width: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .layout.sidebar-collapsed .nav-group-title {
+    max-width: 0;
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    pointer-events: none;
+  }
+  .layout.sidebar-collapsed .user-caret,
+  .layout.sidebar-collapsed .store-panel-body,
+  .layout.sidebar-collapsed .theme-switch {
+    display: none;
+  }
+  /* 折叠态收掉 flex 间距：文字虽为 0 宽，但 gap 仍存在，会把图标顶偏 */
+  .layout.sidebar-collapsed .side-head .brand,
+  .layout.sidebar-collapsed .sidebar nav a,
+  .layout.sidebar-collapsed .user-card {
+    gap: 0;
+  }
+  .layout.sidebar-collapsed .side-head {
+    justify-content: center;
+    padding: 16px 8px;
+  }
+  .layout.sidebar-collapsed .side-head .brand {
+    flex: 0 0 auto;
+  }
+  .layout.sidebar-collapsed .sidebar nav a {
+    justify-content: center;
+    padding: 11px 0;
+    margin: 3px 10px;
+  }
+  .layout.sidebar-collapsed .sidebar nav .nav-group + .nav-group {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--hairline);
+  }
+  /* 折叠态底部：头像 / 深浅 / 展开，自上而下 */
+  .layout.sidebar-collapsed .side-foot {
+    align-items: center;
+    gap: 10px;
+    padding: 10px 8px 14px;
+  }
+  .layout.sidebar-collapsed .store-panel {
+    width: 100%;
+    align-items: center;
+  }
+  /* 折叠态只显示头像：整块做成 40×40 圆形，悬停底色才是圆的而不是方块 */
+  .layout.sidebar-collapsed .user-card {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  .layout.sidebar-collapsed .foot-bar {
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+  .layout.sidebar-collapsed .theme-single {
+    display: inline-flex;
+  }
+  /* 折叠态：panel 图标镜像，表示向右展开 */
+  .layout.sidebar-collapsed .side-collapse .icon {
+    transform: scaleX(-1);
+  }
+}
+
+/* 未登录页的浮动主题切换按钮 */
+.theme-fab {
+  position: fixed;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  z-index: 120;
+  display: none;
+  width: 40px;
+  height: 40px;
+  background: var(--bg-overlay);
+  box-shadow: var(--shadow-soft-2);
+  -webkit-backdrop-filter: blur(var(--blur-sm)) saturate(140%);
+  backdrop-filter: blur(var(--blur-sm)) saturate(140%);
+}
+body.auth-mode .theme-fab {
+  display: inline-flex;
+}
+/* 登录态下隐藏浮动主题按钮：主题切换已移入侧栏 */
+body:not(.auth-mode) .theme-fab {
+  display: none;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-2);
+  transition: var(--transition);
+}
+.icon-btn:hover {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+}
+.icon-btn:active {
+  transform: scale(var(--scale-press));
+}
+.icon-btn .icon {
+  font-size: 16px;
+}

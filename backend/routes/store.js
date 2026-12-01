@@ -11,8 +11,10 @@
  */
 /** 店主可绑定店铺数量上限 */
 const STORE_LIMIT = 3;
+const MAX_MEMBERS = 20; // 单个店铺成员上限（含店主）
 const express = require('express');
 const router = express.Router();
+const { publicMessage } = require('../utils/errors');
 const jwt = require('jsonwebtoken');
 const { db, nowStr } = require('../db');
 const config = require('../config');
@@ -187,7 +189,7 @@ router.get('/info', async (req, res) => {
       });
     }
     const members = await db.all(
-      "SELECT id, username, role, created_at FROM admin WHERE store_id = ? ORDER BY role = 'owner' DESC, id ASC",
+      "SELECT id, username, nickname, role, created_at FROM admin WHERE store_id = ? ORDER BY role = 'owner' DESC, id ASC",
       [req.admin.storeId]
     );
     // 开单授权时效（实时计算：空=未授权，到期时间 > 当前时间 = 有效）
@@ -213,7 +215,7 @@ router.get('/info', async (req, res) => {
       }
     });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -257,6 +259,7 @@ router.post('/create', async (req, res) => {
           admin: {
             id: admin.id,
             username: admin.username,
+            nickname: admin.nickname || '',
             storeId,
             storeName,
             role: 'owner',
@@ -266,10 +269,10 @@ router.post('/create', async (req, res) => {
         message: '店铺创建成功'
       });
     } catch (e) {
-      res.json({ code: 1, message: e.message || '创建失败，请重试' });
+      res.json({ code: 1, message: publicMessage(e, '创建失败，请重试') });
     }
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -295,6 +298,7 @@ router.post('/switch', async (req, res) => {
         admin: {
           id: admin.id,
           username: admin.username,
+          nickname: admin.nickname || '',
           storeId: store.id,
           storeName: store.name,
           role: 'owner',
@@ -304,7 +308,7 @@ router.post('/switch', async (req, res) => {
       message: `已切换到店铺【${store.name}】`
     });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -322,6 +326,12 @@ router.post('/bind', async (req, res) => {
     const store = await db.get('SELECT * FROM store WHERE bind_code = ?', [code]);
     if (!store) return res.json({ code: 1, message: '店铺码不存在，请核对后重试' });
 
+    // 成员上限：防止店铺码泄露后被无限加入（拿到码即可查看本店商品/订单）
+    const memberRow = await db.get('SELECT COUNT(*) AS c FROM admin WHERE store_id = ?', [store.id]);
+    if (Number(memberRow.c) >= MAX_MEMBERS) {
+      return res.json({ code: 1, message: `该店铺成员已达上限（${MAX_MEMBERS} 人），请联系店主` });
+    }
+
     await db.run("UPDATE admin SET store_id = ?, role = 'staff' WHERE id = ?", [store.id, req.admin.id]);
 
     const admin = await db.get('SELECT * FROM admin WHERE id = ?', [req.admin.id]);
@@ -332,6 +342,7 @@ router.post('/bind', async (req, res) => {
         admin: {
           id: admin.id,
           username: admin.username,
+          nickname: admin.nickname || '',
           storeId: store.id,
           storeName: store.name,
           role: 'staff',
@@ -341,7 +352,7 @@ router.post('/bind', async (req, res) => {
       message: `已加入店铺【${store.name}】，商品与订单数据已同步`
     });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -364,6 +375,7 @@ router.post('/unbind', async (req, res) => {
         admin: {
           id: admin.id,
           username: admin.username,
+          nickname: admin.nickname || '',
           storeId: 0,
           storeName: null,
           role: 'staff',
@@ -373,7 +385,7 @@ router.post('/unbind', async (req, res) => {
       message: '已退出店铺，您可以创建新店铺或加入其他店铺'
     });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -398,7 +410,7 @@ router.post('/rename', async (req, res) => {
     await db.run('UPDATE store SET name = ?, renamed_at = ? WHERE id = ?', [storeName, nowStr(), store.id]);
     res.json({ code: 0, data: { storeName }, message: '店铺名称已修改' });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -428,7 +440,7 @@ router.post('/member/remove', async (req, res) => {
     await db.run("UPDATE admin SET store_id = 0, role = 'staff' WHERE id = ?", [memberId]);
     res.json({ code: 0, message: `已将成员【${member.username}】移出店铺` });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -446,7 +458,7 @@ router.post('/code', async (req, res) => {
     await db.run('UPDATE store SET bind_code = ? WHERE id = ?', [code, store.id]);
     res.json({ code: 0, data: { bindCode: code }, message: '店铺码已重置，旧店铺码立即失效' });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 

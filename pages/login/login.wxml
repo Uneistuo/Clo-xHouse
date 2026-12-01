@@ -14,12 +14,12 @@
 
     <!-- 主卡片 -->
     <view class="panel">
-      <!-- 账号 -->
+      <!-- 账号（派发账号或注册手机号均可登录） -->
       <view class="field {{focusField === 'username' ? 'is-focus' : ''}} {{usernameError ? 'is-error' : ''}}">
         <view class="field-label">账号</view>
-        <input class="field-input" placeholder="请输入商家账号" value="{{username}}"
+        <input class="field-input" placeholder="请输入账号或手机号" value="{{username}}"
                bindinput="onUsernameInput" bindfocus="onFocus" bindblur="onBlur" data-name="username"
-               placeholder-class="ph" aria-label="商家账号" />
+               placeholder-class="ph" aria-label="账号或手机号" />
       </view>
       <view wx:if="{{usernameError}}" class="field-tip">{{usernameError}}</view>
 

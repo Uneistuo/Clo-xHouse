@@ -18,7 +18,7 @@ Page({
       return;
     }
     this.setData({
-      username: info.username || '',
+      username: info.nickname || info.username || '',
       storeName: info.storeName || '你的店铺'
     });
   },

@@ -44,7 +44,7 @@ Page({
     const { username, password } = this.data;
     const errors = { usernameError: '', passwordError: '' };
 
-    if (!username.trim()) errors.usernameError = '请输入账号';
+    if (!username.trim()) errors.usernameError = '请输入账号或手机号';
     if (!password) errors.passwordError = '请输入密码';
 
     this.setData(errors);

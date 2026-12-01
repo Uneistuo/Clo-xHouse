@@ -13,7 +13,8 @@ Page({
     focusField: '',
     loading: false,
 
-    username: '',
+    phone: '',
+    nickname: '',
     password: '',
     confirmPassword: '',
     showPassword: false,
@@ -21,10 +22,11 @@ Page({
     storeName: '',
     code: '',
 
-    usernameError: '',
+    phoneError: '',
+    nicknameError: '',
     passwordError: '',
     confirmError: '',
-    registerConflict: false, // 账号已被注册（提供「去登录」）
+    registerConflict: false, // 手机号已被注册（提供「去登录」）
 
     adminInfo: {},
 
@@ -45,12 +47,13 @@ Page({
     // 新注册：若本地已有 token 且未绑定店铺，视为中途退出，直接进入第 2 步续注册
     const token = wx.getStorageSync('token');
     if (token && info.username && !info.storeId) {
+      const who = info.nickname ? `${info.nickname}（${info.username}）` : info.username;
       this.setData({
         mode,
         step: 2,
         adminInfo: info,
         canBackStep1: true,
-        resumeHint: `检测到未完成的注册：${info.username}`
+        resumeHint: `检测到未完成的注册：${who}`
       });
       this.syncStepText(2);
     } else {
@@ -73,7 +76,7 @@ Page({
   },
 
   clearErrors() {
-    this.setData({ usernameError: '', passwordError: '', confirmError: '', registerConflict: false });
+    this.setData({ phoneError: '', nicknameError: '', passwordError: '', confirmError: '', registerConflict: false });
   },
 
   onFocus(e) {
@@ -83,8 +86,11 @@ Page({
     this.setData({ focusField: '' });
   },
 
-  onUsernameInput(e) {
-    this.setData({ username: e.detail.value, usernameError: '', registerConflict: false });
+  onPhoneInput(e) {
+    this.setData({ phone: e.detail.value, phoneError: '', registerConflict: false });
+  },
+  onNicknameInput(e) {
+    this.setData({ nickname: e.detail.value, nicknameError: '' });
   },
   onPasswordInput(e) {
     this.setData({ password: e.detail.value, passwordError: '' });
@@ -109,15 +115,26 @@ Page({
     this.setData({ bindMethod: e.currentTarget.dataset.method });
   },
 
-  /** 第 1 步校验（规则与改造前注册模式一致） */
+  /** 第 1 步校验（登录账号由系统派发，用户只需填手机号 + 昵称 + 密码） */
   validateRegister() {
-    const { username, password, confirmPassword } = this.data;
-    const errors = { usernameError: '', passwordError: '', confirmError: '', registerConflict: false };
+    const { phone, nickname, password, confirmPassword } = this.data;
+    const errors = {
+      phoneError: '',
+      nicknameError: '',
+      passwordError: '',
+      confirmError: '',
+      registerConflict: false
+    };
 
-    if (!username.trim()) {
-      errors.usernameError = '请输入账号';
-    } else if (!/^[a-zA-Z0-9_]{3,20}$/.test(username.trim())) {
-      errors.usernameError = '账号需为 3-20 位字母、数字或下划线';
+    if (!phone.trim()) {
+      errors.phoneError = '请输入手机号';
+    } else if (!/^1[3-9]\d{9}$/.test(phone.trim())) {
+      errors.phoneError = '请输入正确的 11 位手机号';
+    }
+    if (!nickname.trim()) {
+      errors.nicknameError = '请输入账号昵称';
+    } else if (!/^[\u4e00-\u9fa5A-Za-z][\u4e00-\u9fa5A-Za-z0-9]{1,19}$/.test(nickname.trim())) {
+      errors.nicknameError = '昵称需为 2-20 位，以汉字或英文开头，可含数字';
     }
     if (!password) {
       errors.passwordError = '请输入密码';
@@ -131,7 +148,7 @@ Page({
     }
 
     this.setData(errors);
-    return !errors.usernameError && !errors.passwordError && !errors.confirmError;
+    return !errors.phoneError && !errors.nicknameError && !errors.passwordError && !errors.confirmError;
   },
 
   /** 保存登录态（后端重签了 Token） */
@@ -148,13 +165,13 @@ Page({
     if (this.data.loading) return;
     if (!this.validateRegister()) return;
 
-    const { username, password } = this.data;
+    const { phone, nickname, password } = this.data;
     this.setData({ loading: true });
     try {
       const data = await request({
         url: '/api/auth/register',
         method: 'POST',
-        data: { username: username.trim(), password }
+        data: { phone: phone.trim(), nickname: nickname.trim(), password }
       });
       this.saveAuth(data);
       toast('注册成功', 'success');
@@ -162,9 +179,9 @@ Page({
       this.syncStepText(2);
     } catch (e) {
       const msg = (e && e.message) || '';
-      // 账号重复：定位到账号字段并提供「去登录」
+      // 手机号重复：定位到手机号字段并提供「去登录」
       if (/已注册|已存在|已被/.test(msg)) {
-        this.setData({ usernameError: msg || '该账号已被注册', registerConflict: true });
+        this.setData({ phoneError: msg || '该手机号已被注册', registerConflict: true });
       }
       // 其余错误（含 429 频控、网络异常）沿用 request 统一 toast，停留本步
     } finally {
@@ -242,7 +259,8 @@ Page({
       step: 1,
       canBackStep1: false,
       resumeHint: '',
-      username: '',
+      phone: '',
+      nickname: '',
       password: '',
       confirmPassword: '',
       showPassword: false,

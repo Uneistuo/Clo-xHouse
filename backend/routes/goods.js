@@ -9,6 +9,7 @@
  */
 const express = require('express');
 const router = express.Router();
+const { publicMessage } = require('../utils/errors');
 const { db, nowStr } = require('../db');
 const auth = require('../middleware/auth');
 const requireStore = require('../middleware/requireStore');
@@ -236,7 +237,7 @@ router.get('/', async (req, res) => {
 
     res.json({ code: 0, data: { list, total: totalRow.c, page: cur, pageSize: size } });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -254,7 +255,7 @@ router.get('/:id', async (req, res) => {
     if (!goods) return res.json({ code: 1, message: '商品不存在' });
     res.json({ code: 0, data: await attachSkus(goods) });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -262,6 +263,14 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const [f, err] = parseGoodsBody(req.body || {});
   if (err) return res.json({ code: 1, message: err });
+  // 分类必须属于当前店铺，否则会出现跨店引用（列表 join 会带出别的店铺分类名）
+  if (f.categoryId) {
+    const cat = await db.get('SELECT id FROM goods_category WHERE id = ? AND store_id = ?', [
+      f.categoryId,
+      req.admin.storeId
+    ]);
+    if (!cat) return res.json({ code: 1, message: '分类不存在或不属于当前店铺' });
+  }
   const now = nowStr();
   try {
     const id = await db.transaction(async (tx) => {
@@ -292,7 +301,7 @@ router.post('/', async (req, res) => {
     });
     res.json({ code: 0, data: { id } });
   } catch (e) {
-    res.json({ code: 1, message: e.message || '新增失败' });
+    res.json({ code: 1, message: publicMessage(e, '新增失败') });
   }
 });
 
@@ -306,6 +315,14 @@ router.put('/:id', async (req, res) => {
     if (!goods) return res.json({ code: 1, message: '商品不存在' });
     const [f, err] = parseGoodsBody(req.body || {});
     if (err) return res.json({ code: 1, message: err });
+    // 同创建：分类必须属于当前店铺
+    if (f.categoryId) {
+      const cat = await db.get('SELECT id FROM goods_category WHERE id = ? AND store_id = ?', [
+        f.categoryId,
+        req.admin.storeId
+      ]);
+      if (!cat) return res.json({ code: 1, message: '分类不存在或不属于当前店铺' });
+    }
     try {
       await db.transaction(async (tx) => {
         await tx.run(
@@ -335,10 +352,10 @@ router.put('/:id', async (req, res) => {
       });
       res.json({ code: 0, message: '保存成功' });
     } catch (e) {
-      res.json({ code: 1, message: e.message || '保存失败' });
+      res.json({ code: 1, message: publicMessage(e, '保存失败') });
     }
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -353,7 +370,7 @@ router.put('/:id/status', async (req, res) => {
     if (r.changes === 0) return res.json({ code: 1, message: '商品不存在' });
     res.json({ code: 0, message: onSale ? '已上架' : '已下架' });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
@@ -367,7 +384,7 @@ router.delete('/:id', async (req, res) => {
     if (r.changes === 0) return res.json({ code: 1, message: '商品不存在' });
     res.json({ code: 0, message: '已删除' });
   } catch (e) {
-    res.status(500).json({ code: 1, message: e.message || '服务器内部错误' });
+    res.status(500).json({ code: 1, message: publicMessage(e, '服务器内部错误') });
   }
 });
 
