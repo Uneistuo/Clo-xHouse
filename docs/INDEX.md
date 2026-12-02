@@ -14,6 +14,7 @@
 | 小程序优化方案   | `docs/OPTIMIZATION-PLAN-MINIAPP.md` | 性能 + 体验优化 14 项                      |
 | Web 优化方案     | `docs/OPTIMIZATION-PLAN-WEB.md`     | 架构 + 体验优化 12 项                      |
 | **视觉对齐方案** | `docs/ALIGNMENT-SPEC.md`            | **8pt 网格 + 三层 Token + 对齐规则速查卡** |
+| 功能 Idea 记录    | `docs/IDEAS.md`                     | 商家与商家之间进货等待评估的功能想法       |
 | UI 审核报告      | `UI-AUDIT-REPORT.md`                | 40 处样式问题修复清单                      |
 | 首轮审查报告     | `docs/REVIEW-REPORT-2026-10-26.md`  | 历史基线（问题清单来源）                   |
 | 二次审查报告     | `docs/REVIEW-REPORT-2026-10-27.md`  | 整改复核结论与残余风险                     |
