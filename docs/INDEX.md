@@ -6,17 +6,19 @@
 
 ## 文档索引
 
-| 文档             | 路径                                | 内容                                       |
-| ---------------- | ----------------------------------- | ------------------------------------------ |
-| 设计方案 v2.0    | `docs/DESIGN-SPEC-V2.md`            | 小程序端完整设计规范                       |
-| Web 设计方案     | `docs/DESIGN-SPEC-WEB.md`           | Web 管理后台设计规范                       |
-| **Web 后台提示** | `docs/DESIGN-PROMPT-WEB-ADMIN.md`   | **商家后台视觉 + 动态能力 → AI 提示词**    |
-| 小程序优化方案   | `docs/OPTIMIZATION-PLAN-MINIAPP.md` | 性能 + 体验优化 14 项                      |
-| Web 优化方案     | `docs/OPTIMIZATION-PLAN-WEB.md`     | 架构 + 体验优化 12 项                      |
-| **视觉对齐方案** | `docs/ALIGNMENT-SPEC.md`            | **8pt 网格 + 三层 Token + 对齐规则速查卡** |
-| UI 审核报告      | `UI-AUDIT-REPORT.md`                | 40 处样式问题修复清单                      |
-| 首轮审查报告     | `docs/REVIEW-REPORT-2026-10-26.md`  | 历史基线（问题清单来源）                   |
-| 二次审查报告     | `docs/REVIEW-REPORT-2026-10-27.md`  | 整改复核结论与残余风险                     |
+| 文档               | 路径                                  | 内容                                                      |
+| ------------------ | ------------------------------------- | --------------------------------------------------------- |
+| 设计方案 v2.0      | `docs/DESIGN-SPEC-V2.md`              | 小程序端完整设计规范                                      |
+| Web 设计方案       | `docs/DESIGN-SPEC-WEB.md`             | Web 管理后台设计规范                                      |
+| **Web 后台提示**   | `docs/DESIGN-PROMPT-WEB-ADMIN.md`     | **商家后台视觉 + 动态能力 → AI 提示词**                   |
+| 小程序优化方案     | `docs/OPTIMIZATION-PLAN-MINIAPP.md`   | 性能 + 体验优化 14 项                                     |
+| Web 优化方案       | `docs/OPTIMIZATION-PLAN-WEB.md`       | 架构 + 体验优化 12 项                                     |
+| **视觉对齐方案**   | `docs/ALIGNMENT-SPEC.md`              | **8pt 网格 + 三层 Token + 对齐规则速查卡**                |
+| UI 审核报告        | `UI-AUDIT-REPORT.md`                  | 40 处样式问题修复清单                                     |
+| 首轮审查报告       | `docs/REVIEW-REPORT-2026-10-26.md`    | 历史基线（问题清单来源）                                  |
+| 二次审查报告       | `docs/REVIEW-REPORT-2026-10-27.md`    | 整改复核结论与残余风险                                    |
+| **商家间进货方案** | `docs/merchant-purchasing-plan.md`    | **供货商 → 采购商：开单 / 分享 / 导入 / 收货 / 付款审核** |
+| 进货试运行清单     | `docs/merchant-purchasing-rollout.md` | 阶段 C：试运行范围、上线检查、监控、回滚与已知限制        |
 
 ---
 
