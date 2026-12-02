@@ -1,46 +1,49 @@
 /* 采购确认页 */
 .confirm-page {
-  padding-bottom: 60rpx;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 48rpx);
 }
 .confirm-head {
+  padding: 44rpx 24rpx;
   text-align: center;
-  padding: 32rpx 24rpx;
 }
 .confirm-supplier {
-  font-size: 27rpx;
+  font-size: var(--font-body);
   color: var(--text-2);
 }
 .confirm-amount {
-  font-size: 48rpx;
+  margin-top: 16rpx;
+  font-size: var(--font-h2);
   font-weight: 800;
   color: var(--primary);
-  margin-top: 12rpx;
 }
 .confirm-sub {
-  font-size: 23rpx;
+  margin-top: 12rpx;
+  font-size: var(--fs-24);
   color: var(--text-2);
-  margin-top: 8rpx;
 }
 .confirm-status {
-  font-size: 24rpx;
-  color: var(--text-3);
-  margin-top: 8rpx;
+  display: inline-block;
+  margin: 16rpx 0 0;
+  font-size: var(--font-xs);
 }
 
 .confirm-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16rpx;
   padding: 20rpx 0;
   border-bottom: 1rpx solid var(--hairline);
 }
+.confirm-item:last-child {
+  border-bottom: none;
+}
 .confirm-info {
   flex: 1;
-  overflow: hidden;
-  margin-right: 16rpx;
+  min-width: 0;
 }
 .confirm-name {
-  font-size: 28rpx;
+  font-size: var(--font-body);
   font-weight: 700;
   color: var(--text-1);
 }
@@ -48,65 +51,69 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10rpx;
+  gap: 8rpx;
   margin-top: 8rpx;
+}
+.confirm-spec .tag {
+  margin-right: 0;
 }
 .confirm-cost {
-  font-size: 22rpx;
-  color: var(--text-2);
   margin-top: 8rpx;
+  font-size: var(--font-xs);
+  color: var(--text-2);
 }
 .price-input-wrap {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  width: 190rpx;
+  flex-shrink: 0;
+  width: 200rpx;
   height: 72rpx;
   padding: 0 16rpx;
-  border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.6);
   border: 1rpx solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
 }
 .price-prefix {
-  font-size: 26rpx;
-  color: var(--text-2);
+  flex-shrink: 0;
   margin-right: 4rpx;
+  font-size: var(--fs-26);
+  color: var(--text-2);
 }
 .price-input {
   flex: 1;
-  font-size: 28rpx;
+  min-width: 0;
+  font-size: var(--font-body);
   color: var(--text-1);
 }
-
 .preview-no {
-  font-size: 22rpx;
+  font-size: var(--font-xs);
   color: var(--text-3);
 }
 .preview-qty {
-  font-size: 24rpx;
+  font-size: var(--fs-24);
   color: var(--text-2);
 }
-
 .notice-card {
-  margin: 0 0 20rpx;
-  padding: 20rpx 24rpx;
-  border-radius: var(--radius-card);
-  background: rgba(123, 140, 247, 0.08);
+  margin: 0 0 24rpx;
+  padding: 16rpx 24rpx;
   border: 1rpx solid var(--glass-border);
+  border-radius: var(--radius-input);
+  background: var(--primary-tint);
   color: var(--text-2);
-  font-size: 23rpx;
+  font-size: var(--fs-24);
   line-height: 1.6;
 }
-
 .field-tip {
-  font-size: 24rpx;
+  margin-bottom: 16rpx;
+  font-size: var(--fs-24);
   color: var(--text-2);
-  margin-bottom: 12rpx;
+  line-height: 1.6;
 }
-
 .share-btn,
 .confirm-btn {
   width: 100%;
-  font-size: 28rpx;
+  font-size: var(--font-body);
 }
 .share-btn::after,
 .confirm-btn::after {
@@ -114,4 +121,11 @@
 }
 .imported-card {
   text-align: center;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .price-input-wrap,
+  .notice-card {
+    background: #f4f6fa;
+  }
 }

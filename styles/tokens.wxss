@@ -10,7 +10,7 @@
 page,
 :host {
   /* ---------- 基底 ---------- */
-  --bg-app: #eff3fa; /* 页面底色（冷灰蓝） */
+  --bg-app: #e6ecf7; /* 页面兜底底色 = 渐变终点色（长页滚动区域与窗口 backgroundColor 共用） */
   --bg-gradient: linear-gradient(180deg, #f5f7fc 0%, #e6ecf7 100%);
   --bg-card: rgba(255, 255, 255, 0.68); /* Standard 标准玻璃卡 */
   --bg-card-strong: rgba(255, 255, 255, 0.86); /* Dense 密集列表 */

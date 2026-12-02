@@ -10,7 +10,7 @@
         优惠前 ￥{{amountBeforeText}}
         <text wx:if="{{discountText !== '0.00'}}"> · 整单优惠 ￥{{discountText}}</text>
       </view>
-      <view class="confirm-status">{{statusText}}</view>
+      <view class="tag tag-blue confirm-status">{{statusText}}</view>
     </view>
 
     <view wx:if="{{imported}}" class="card imported-card">
@@ -37,8 +37,8 @@
           </view>
           <view class="price-input-wrap">
             <text class="price-prefix">￥</text>
-            <input class="price-input" type="digit" placeholder="零售价" value="{{item.retailPrice}}"
-                   data-index="{{index}}" bindinput="onPriceInput" />
+            <input class="price-input" type="digit" placeholder="零售价" placeholder-class="ph" value="{{item.retailPrice}}"
+                   data-index="{{index}}" bindinput="onPriceInput" aria-label="{{item.goodsName}} 的本店零售价" />
           </view>
         </view>
       </view>

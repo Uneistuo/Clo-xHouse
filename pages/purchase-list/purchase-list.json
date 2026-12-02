@@ -1,4 +1,7 @@
 {
   "navigationBarTitleText": "进货交易",
-  "enablePullDownRefresh": true
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "skeleton-card": "../../components/skeleton-card/skeleton-card"
+  }
 }

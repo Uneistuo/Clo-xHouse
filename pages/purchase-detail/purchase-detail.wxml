@@ -97,18 +97,18 @@
           <button class="btn-primary action-btn" open-type="share">分享给采购方</button>
           <button class="btn-ghost action-btn" bindtap="copySharePath">复制分享路径</button>
           <button class="btn-ghost action-btn" bindtap="generateShare" disabled="{{actionLoading}}">重新生成分享链接</button>
-          <button class="btn-danger action-btn" bindtap="revokeShare" disabled="{{actionLoading}}">撤销分享</button>
+          <button class="btn-ghost action-btn action-warning" bindtap="revokeShare" disabled="{{actionLoading}}">撤销分享</button>
         </block>
         <block wx:else>
           <button class="btn-primary action-btn" bindtap="generateShare" disabled="{{actionLoading}}">生成分享链接</button>
         </block>
-        <button class="btn-danger action-btn" bindtap="cancelTrade" disabled="{{actionLoading}}">取消订单</button>
+        <button class="btn-danger action-btn action-danger" bindtap="cancelTrade" disabled="{{actionLoading}}">取消订单</button>
       </block>
 
       <!-- 供货方：已确认 -> 发货/取消 -->
       <block wx:elif="{{role === 'supplier' && trade.tradeStatus === 'confirmed'}}">
         <button class="btn-primary action-btn" bindtap="openShip" disabled="{{actionLoading}}">填写发货信息</button>
-        <button class="btn-danger action-btn" bindtap="cancelTrade" disabled="{{actionLoading}}">取消订单</button>
+        <button class="btn-danger action-btn action-danger" bindtap="cancelTrade" disabled="{{actionLoading}}">取消订单</button>
       </block>
 
       <!-- 供货方：已发货 -> 等待采购方收货 -->
@@ -139,11 +139,11 @@
           </block>
 
           <block wx:if="{{trade.tradeStatus !== 'cancelled' && trade.tradeStatus !== 'completed' && remainingText !== '0.00'}}">
-            <button class="btn-primary action-btn" bindtap="goPayment">提交付款凭证</button>
+            <button class="{{trade.tradeStatus === 'shipped' || trade.tradeStatus === 'partially_received' ? 'btn-ghost' : 'btn-primary'}} action-btn" bindtap="goPayment">提交付款凭证</button>
           </block>
 
           <block wx:if="{{trade.tradeStatus === 'awaiting_buyer' || trade.tradeStatus === 'confirmed'}}">
-            <button class="btn-danger action-btn" bindtap="cancelTrade" disabled="{{actionLoading}}">取消订单</button>
+            <button class="btn-danger action-btn action-danger" bindtap="cancelTrade" disabled="{{actionLoading}}">取消订单</button>
           </block>
 
           <view wx:if="{{trade.tradeStatus === 'confirmed'}}" class="action-none">等待供货方发货</view>
@@ -162,8 +162,8 @@
   <view wx:if="{{shipVisible}}" class="mask" bindtap="closeShip">
     <view class="modal" catchtap="noop">
       <view class="modal-title">填写发货信息</view>
-      <input class="pd-input" placeholder="物流公司（选填）" value="{{shipCompany}}" bindinput="onShipCompanyInput" maxlength="60" />
-      <input class="pd-input" placeholder="运单号（选填）" value="{{shipTracking}}" bindinput="onShipTrackingInput" maxlength="64" />
+      <input class="pd-input" placeholder-class="ph" placeholder="物流公司（选填）" value="{{shipCompany}}" bindinput="onShipCompanyInput" maxlength="60" />
+      <input class="pd-input" placeholder-class="ph" placeholder="运单号（选填）" value="{{shipTracking}}" bindinput="onShipTrackingInput" maxlength="64" />
       <view class="modal-btns">
         <button class="btn-ghost modal-btn" bindtap="closeShip">取消</button>
         <button class="btn-primary modal-btn primary {{actionLoading ? 'btn-loading' : ''}}"
@@ -181,7 +181,7 @@
         <view class="review-chip {{reviewAction === 'approve' ? 'active' : ''}}" data-action="approve" bindtap="pickReviewAction">通过</view>
         <view class="review-chip reject {{reviewAction === 'reject' ? 'active' : ''}}" data-action="reject" bindtap="pickReviewAction">驳回</view>
       </view>
-      <input class="pd-input" placeholder="审核说明（选填）" value="{{reviewNote}}" bindinput="onReviewNoteInput" maxlength="200" />
+      <input class="pd-input" placeholder-class="ph" placeholder="审核说明（选填）" value="{{reviewNote}}" bindinput="onReviewNoteInput" maxlength="200" />
       <view class="modal-btns">
         <button class="btn-ghost modal-btn" bindtap="closeReview">取消</button>
         <button class="btn-primary modal-btn primary {{actionLoading ? 'btn-loading' : ''}}"

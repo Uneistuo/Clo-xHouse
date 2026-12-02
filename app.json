@@ -25,7 +25,10 @@
     "navigationBarBackgroundColor": "#F5F7FC",
     "navigationBarTitleText": "裁间",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#EFF3FA"
+    "backgroundColor": "#E6ECF7",
+    "backgroundColorTop": "#F5F7FC",
+    "backgroundColorBottom": "#E6ECF7",
+    "backgroundTextStyle": "dark"
   },
   "tabBar": {
     "custom": true,

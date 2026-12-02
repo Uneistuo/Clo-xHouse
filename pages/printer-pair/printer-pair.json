@@ -1,7 +1,7 @@
 {
-  "navigationBarTitleText": "裁间",
-  "navigationBarBackgroundColor": "#F3F5FA",
+  "navigationBarTitleText": "打印设置",
+  "navigationBarBackgroundColor": "#F5F7FC",
   "navigationBarTextStyle": "black",
-  "backgroundColor": "#F3F5FA",
+  "backgroundColor": "#F5F7FC",
   "usingComponents": {}
 }

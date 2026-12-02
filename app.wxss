@@ -10,10 +10,17 @@
 /* ========== 页面底色 + 固定光晕（三层背景模型） ========== */
 /* 注：不使用 background-attachment: fixed —— 微信 iOS 端支持不可靠，
    会导致 page 底色渐变不绘制。渐变随 page 高度自然铺满即可。 */
+/* 注 2：page 的百分比渐变在内容超一屏时会按「一屏高」重复绘制（模拟器必现，
+   真机部分基础库也有），滚到第二屏起出现色带分层。
+   因此渐变固定只画一屏高（no-repeat），一屏之外用终点色平铺兜底，
+   兜底色与窗口 backgroundColor(#E6ECF7) 一致，任何屏数下都无接缝。 */
 page {
   position: relative;
   z-index: 0;
-  background: var(--bg-gradient);
+  background-color: var(--bg-app);
+  background-image: var(--bg-gradient);
+  background-repeat: no-repeat;
+  background-size: 100% 100vh;
   color: var(--text-1);
 }
 /* 光晕：radial-gradient 直接绘制，不用 filter: blur()（省 GPU）

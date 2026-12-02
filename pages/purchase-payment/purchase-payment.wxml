@@ -16,24 +16,24 @@
         <text class="pay-label">本次付款</text>
         <view class="pay-input-wrap">
           <text class="price-prefix">￥</text>
-          <input class="pay-input" type="digit" placeholder="0.00" value="{{amount}}"
-                 bindinput="onAmountInput" />
+          <input class="pay-input" type="digit" placeholder="0.00" placeholder-class="ph" value="{{amount}}"
+                 bindinput="onAmountInput" aria-label="本次付款金额" />
         </view>
       </view>
 
       <view class="pay-field pay-field-col">
         <text class="pay-label">付款说明（选填）</text>
-        <input class="pay-input full" placeholder="如：微信转账 / 银行流水号" value="{{note}}"
-               bindinput="onNoteInput" maxlength="200" />
+        <input class="pay-input full" placeholder="如：微信转账 / 银行流水号" placeholder-class="ph" value="{{note}}"
+               bindinput="onNoteInput" maxlength="200" aria-label="付款说明" />
       </view>
 
       <view class="pay-label">付款凭证</view>
       <view class="proof-wrap">
         <view wx:if="{{proofPreview}}" class="proof-item">
           <image class="proof-img" src="{{proofPreview}}" mode="aspectFill" />
-          <view class="proof-remove" bindtap="removeProof">×</view>
+          <view class="proof-remove" bindtap="removeProof" aria-role="button" aria-label="删除付款凭证">×</view>
         </view>
-        <view wx:else class="proof-add" bindtap="chooseProof">
+        <view wx:else class="proof-add" bindtap="chooseProof" aria-role="button" aria-label="上传付款凭证">
           <view class="icon icon-plus"></view>
           <text>{{uploading ? '上传中…' : '上传凭证'}}</text>
         </view>

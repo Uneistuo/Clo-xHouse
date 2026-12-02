@@ -2,9 +2,9 @@
   打印机配对页结构：设备列表与配对操作
 -->
 
-<view class="page glow-page">
+<view class="page glow-page printer-page">
   <!-- 顶部状态卡片 -->
-  <view class="status-card {{stateClass}}">
+  <view class="card status-card {{stateClass}}">
     <view class="status-icon icon {{stateIconClass}}" aria-hidden="true"></view>
     <view class="status-title">{{stateTitle}}</view>
     <view class="status-sub">{{stateSub}}</view>
@@ -32,8 +32,8 @@
   </view>
 
   <!-- 打印设置（模板 / 纸张宽度，保存在本机） -->
-  <view class="settings-card">
-    <view class="settings-title">打印设置</view>
+  <view class="card settings-card">
+    <view class="section-title">打印设置</view>
     <view class="settings-row">
       <view class="settings-label">小票模板</view>
       <view class="settings-options">
@@ -56,27 +56,29 @@
   </view>
 
   <!-- 最近打印记录（最多 10 条） -->
-  <view class="logs-card" wx:if="{{printLogs.length > 0}}">
+  <view class="card logs-card">
     <view class="logs-head">
-      <view class="settings-title">最近打印记录</view>
-      <view class="logs-clear" bindtap="onClearLogs" aria-role="button" aria-label="清空打印记录">清空</view>
+      <view class="section-title">最近打印记录</view>
+      <view wx:if="{{printLogs.length > 0}}" class="logs-clear" bindtap="onClearLogs" aria-role="button" aria-label="清空打印记录">清空</view>
     </view>
     <view wx:for="{{printLogs}}" wx:key="index" class="log-item" aria-label="{{item.ok ? '打印成功' : '打印失败'}}，订单 {{item.orderNo || '未知单号'}}，{{item.time}}">
       <view class="log-icon icon {{item.ok ? 'icon-check-circle ok' : 'icon-x-circle fail'}}" aria-hidden="true"></view>
       <view class="log-main">{{item.orderNo || '未知单号'}}</view>
       <view class="log-meta">{{item.time}} · {{item.paperWidth}}mm</view>
     </view>
+    <view wx:if="{{printLogs.length === 0}}" class="logs-empty">暂无打印记录，开单打印后会显示在这里</view>
   </view>
-  <view wx:else class="logs-empty">暂无打印记录，开单打印后会显示在这里</view>
 
   <!-- 设备列表 -->
   <view wx:if="{{devices.length > 0}}" class="device-list">
     <view class="device-list-title">发现的设备（{{devices.length}}）</view>
     <view wx:for="{{devices}}" wx:key="deviceId" class="device-item" data-id="{{item.deviceId}}" data-name="{{item.name}}" bindtap="onSelectDevice"
           aria-role="button" aria-label="连接打印机 {{item.name || '未知设备'}}，信号 {{item.RSSI}} dBm">
-      <view class="device-name">{{item.name || '未知设备'}}</view>
-      <view class="device-id">{{item.deviceId}}</view>
-      <view wx:if="{{item.RSSI !== undefined}}" class="device-rssi {{item.rssiClass}}">信号 {{item.RSSI}} dBm</view>
+      <view class="device-info">
+        <view class="device-name">{{item.name || '未知设备'}}</view>
+        <view class="device-id">{{item.deviceId}}</view>
+        <view wx:if="{{item.RSSI !== undefined}}" class="device-rssi {{item.rssiClass}}">信号 {{item.RSSI}} dBm</view>
+      </view>
       <view class="device-arrow icon icon-chevron-right" aria-hidden="true"></view>
     </view>
   </view>
@@ -87,8 +89,8 @@
   </view>
 
   <!-- 步骤说明 -->
-  <view class="help">
-    <view class="help-title">使用说明</view>
+  <view class="card help">
+    <view class="section-title">使用说明</view>
     <view class="help-step">1. 长按佳博 PT261 打印机的开关键 3 秒开机</view>
     <view class="help-step">2. 短按一次 FEED（走纸）键进入配对模式（指示灯快闪）</view>
     <view class="help-step">3. 点击上方"扫描附近打印机"，选择列表中的 PT261</view>
