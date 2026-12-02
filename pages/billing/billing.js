@@ -41,6 +41,13 @@ Page({
   data: {
     keyword: '',
     goodsList: [],
+    // 开单模式：retail 零售（默认）/ purchase 进货（供货方生成进货订单）
+    mode: 'retail',
+    buyerPhone: '',
+    discountAmount: '',
+    installmentsAllowed: false,
+    purchaseDue: '0.00',
+    purchaseSuccess: null,
     // 商品列表分页状态（P1-3：首屏只拉 20 条，触底加载更多，搜索走服务端）
     page: 1,
     hasMore: false,
@@ -81,11 +88,26 @@ Page({
   onShow() {
     if (!getApp().checkLogin()) return;
     this._syncTabBar();
+    this._consumePurchaseModeFlag();
     this.restoreCart();
     this._consumePresetFlag();
     this.checkBilling();
     this.loadGoods(true);
     this._ensurePrinterConnected();
+  },
+
+  /** 首页/进货列表「去开进货单」/「快速开单」标记：进入开单页后切到对应模式（一次性） */
+  _consumePurchaseModeFlag() {
+    try {
+      if (wx.getStorageSync('billing_purchase_mode')) {
+        wx.removeStorageSync('billing_purchase_mode');
+        this.setData({ mode: 'purchase' });
+      } else if (wx.getStorageSync('billing_retail_mode')) {
+        wx.removeStorageSync('billing_retail_mode');
+        this.setData({ mode: 'retail' });
+      }
+      this.calcTotal();
+    } catch (e) {}
   },
 
   /** 消费首页「快速开单」标记：首屏商品加载完成后按常用商品预置购物车（一次性） */
@@ -161,8 +183,16 @@ Page({
 
   restoreCart() {
     try {
-      const cart = wx.getStorageSync('billing_cart');
-      if (!Array.isArray(cart) || !cart.length) return;
+      const raw = wx.getStorageSync('billing_cart');
+      if (!Array.isArray(raw) || !raw.length) return;
+      // 兼容旧购物车：补齐零售价快照；零售模式下始终显示零售价，
+      // 避免上次进货模式改过的成交价在重启后串到零售开单。
+      const isRetail = this.data.mode !== 'purchase';
+      const cart = raw.map((c) => {
+        const retailPrice = c.retailPrice !== undefined ? c.retailPrice : c.price;
+        const price = isRetail ? retailPrice : c.price;
+        return { ...c, retailPrice, price, subtotal: fmtMoney((Number(price) || 0) * c.quantity) };
+      });
       // 购物车没变化就不回填：每次 onShow 重建购物车节点会让列表下方内容重新排版
       if (JSON.stringify(cart) === JSON.stringify(this.data.cart)) return;
       this.setData({ cart });
@@ -456,6 +486,7 @@ Page({
         color: spec.color,
         size: spec.size,
         price: goods.price,
+        retailPrice: goods.price,
         quantity: 1,
         stock,
         subtotal: fmtMoney(goods.price)
@@ -626,6 +657,7 @@ Page({
         color: selColor,
         size: selSize,
         price: selGoods.price,
+        retailPrice: selGoods.price,
         quantity: selQty,
         stock: skuStock,
         subtotal: fmtMoney(selGoods.price * selQty)
@@ -685,10 +717,15 @@ Page({
     let total = 0;
     let qty = 0;
     cart.forEach((c) => {
-      total += c.price * c.quantity;
+      total += (Number(c.price) || 0) * c.quantity;
       qty += c.quantity;
     });
-    this.setData({ totalAmount: fmtMoney(total), totalQuantity: qty });
+    const discount = Number(this.data.discountAmount || 0) || 0;
+    this.setData({
+      totalAmount: fmtMoney(total),
+      totalQuantity: qty,
+      purchaseDue: fmtMoney(Math.max(total - discount, 0))
+    });
   },
 
   onPhoneInput(e) {
@@ -709,6 +746,167 @@ Page({
   },
   onRemarkInput(e) {
     this.setData({ remark: e.detail.value });
+  },
+
+  // ============ 进货模式 ============
+  switchMode(e) {
+    const mode = e.currentTarget.dataset.mode === 'purchase' ? 'purchase' : 'retail';
+    if (mode === this.data.mode) return;
+    // 切回零售时恢复商品原零售价；进入进货时保留一份零售价快照
+    const cart = this.data.cart.map((c) => {
+      const retailPrice = c.retailPrice !== undefined ? c.retailPrice : c.price;
+      const price = mode === 'retail' ? retailPrice : c.price;
+      return { ...c, retailPrice, price, subtotal: fmtMoney((Number(price) || 0) * c.quantity) };
+    });
+    this.setData({ mode, cart });
+    this.calcTotal();
+    this.persistCart();
+    if (mode === 'purchase') {
+      toast('进货模式：成交价可逐款修改，生成后分享给采购方', 'none');
+    }
+  },
+
+  onBuyerPhoneInput(e) {
+    this.setData({
+      buyerPhone: String(e.detail.value || '')
+        .replace(/\D/g, '')
+        .slice(0, 11)
+    });
+  },
+
+  onDiscountInput(e) {
+    let value = String(e.detail.value || '').replace(/[^\d.]/g, '');
+    const dot = value.indexOf('.');
+    if (dot >= 0)
+      value =
+        value.slice(0, dot + 1) +
+        value
+          .slice(dot + 1)
+          .replace(/\./g, '')
+          .slice(0, 2);
+    this.setData({ discountAmount: value });
+    this.calcTotal();
+  },
+
+  toggleInstallments() {
+    this.setData({ installmentsAllowed: !this.data.installmentsAllowed });
+  },
+
+  /** 进货模式：逐款修改成交价（元），同步行小计 */
+  onDealPriceInput(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    let value = String(e.detail.value || '').replace(/[^\d.]/g, '');
+    const dot = value.indexOf('.');
+    if (dot >= 0)
+      value =
+        value.slice(0, dot + 1) +
+        value
+          .slice(dot + 1)
+          .replace(/\./g, '')
+          .slice(0, 2);
+    const price = Number(value) || 0;
+    const quantity = this.data.cart[idx] ? this.data.cart[idx].quantity : 0;
+    this.setData({
+      [`cart[${idx}].price`]: value,
+      [`cart[${idx}].subtotal`]: fmtMoney(price * quantity)
+    });
+    this.calcTotal();
+  },
+
+  /** 生成进货订单：扣供货方库存并返回一次性分享令牌 */
+  async submitPurchase() {
+    const { cart, buyerPhone, discountAmount, installmentsAllowed, remark, submitting } = this.data;
+    if (submitting) return;
+    if (cart.length === 0) {
+      toast('请先选择进货商品', 'none');
+      return;
+    }
+    if (!/^1[3-9]\d{9}$/.test(buyerPhone.trim())) {
+      toast('请输入采购方正确的 11 位手机号', 'none');
+      return;
+    }
+    const discount = Number(discountAmount || 0);
+    if (!Number.isFinite(discount) || discount < 0) {
+      toast('整单优惠不合法', 'none');
+      return;
+    }
+    for (const c of cart) {
+      const price = Number(c.price);
+      if (!Number.isFinite(price) || price < 0) {
+        toast(`请填写【${c.name}】正确的成交价`, 'none');
+        return;
+      }
+    }
+    this.setData({ submitting: true });
+    try {
+      const data = await request({
+        url: '/api/purchase-trades',
+        method: 'POST',
+        data: {
+          items: cart.map((c) => ({
+            goodsId: c.goodsId,
+            color: c.color,
+            size: c.size,
+            quantity: c.quantity,
+            price: Number(c.price)
+          })),
+          buyerPhone: buyerPhone.trim(),
+          discountAmount: discount,
+          installmentsAllowed,
+          source: 'miniapp_link',
+          remark: remark.trim()
+        }
+      });
+      try {
+        wx.setStorageSync(`purchase_share_token_${data.id}`, data.shareToken);
+      } catch (e) {}
+      this.setData({
+        cart: [],
+        buyerPhone: '',
+        discountAmount: '',
+        installmentsAllowed: false,
+        purchaseSuccess: {
+          id: data.id,
+          tradeNo: data.tradeNo,
+          amountDue: fmtMoney(data.amountDue),
+          shareToken: data.shareToken
+        }
+      });
+      this.calcTotal();
+      this.persistCart();
+      this.loadGoods(true);
+    } catch (e) {
+      // 错误提示已由请求封装统一处理
+    } finally {
+      this.setData({ submitting: false });
+    }
+  },
+
+  closePurchaseSuccess() {
+    this.setData({ purchaseSuccess: null });
+  },
+  goPurchaseDetail() {
+    const info = this.data.purchaseSuccess;
+    this.setData({ purchaseSuccess: null });
+    if (info && info.id) {
+      wx.navigateTo({ url: `/pages/purchase-detail/purchase-detail?id=${info.id}` });
+    }
+  },
+  copyPurchaseSharePath() {
+    const info = this.data.purchaseSuccess;
+    if (!info || !info.shareToken) return;
+    const path = `/pages/purchase-share/purchase-share?token=${info.shareToken}`;
+    wx.setClipboardData({ data: path, success: () => toast('分享路径已复制', 'none') });
+  },
+  onShareAppMessage() {
+    const info = this.data.purchaseSuccess;
+    if (info && info.shareToken) {
+      return {
+        title: `进货订单 ${info.tradeNo}，请确认`,
+        path: `/pages/purchase-share/purchase-share?token=${info.shareToken}`
+      };
+    }
+    return { title: '裁间 · 进货开单', path: '/pages/billing/billing' };
   },
 
   async checkCustomerExists(phone) {
@@ -777,6 +975,7 @@ Page({
   },
 
   async submitOrder() {
+    if (this.data.mode === 'purchase') return this.submitPurchase();
     const { cart, customerPhone, remark, submitting, restricted, selectedCustomerId } = this.data;
     if (submitting) return;
     if (restricted) {

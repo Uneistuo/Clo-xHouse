@@ -1,0 +1,118 @@
+<!--进货分享落地页：预览 -> 手机号匹配 -> 登录/注册 -> 选择店铺-->
+<view class="page glow-page share-page">
+  <view wx:if="{{loading}}" class="empty">加载中...</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view class="empty-icon icon icon-lock"></view>
+    <view>{{error}}</view>
+  </view>
+
+  <block wx:elif="{{preview}}">
+    <!-- 订单预览（脱敏） -->
+    <view class="card share-head">
+      <view class="share-supplier">{{preview.supplierName || '供货商'}}</view>
+      <view class="share-amount">￥{{amountDueText}}</view>
+      <view class="share-sub">
+        共 {{preview.items.length}} 款商品
+        <text wx:if="{{preview.discountAmount !== '0.00'}}"> · 已优惠 ￥{{preview.discountAmount}}</text>
+      </view>
+      <view class="share-expire" wx:if="{{preview.shareExpiresAt}}">链接有效期至 {{preview.shareExpiresAt}}</view>
+    </view>
+
+    <view class="card">
+      <view class="section-title">商品明细</view>
+      <view wx:for="{{preview.items}}" wx:key="index" class="preview-item">
+        <view class="preview-info">
+          <view class="preview-name ellipsis">{{item.goodsName}}</view>
+          <view class="preview-spec">
+            <text wx:if="{{item.goodsNo}}" class="preview-no">{{item.goodsNo}}</text>
+            <text wx:if="{{item.color}}" class="tag tag-blue">{{item.color}}</text>
+            <text wx:if="{{item.size}}" class="tag tag-blue">{{item.size}}</text>
+            <text class="preview-qty">× {{item.quantity}}</text>
+          </view>
+        </view>
+        <view class="preview-amount">￥{{item.lineAmount}}</view>
+      </view>
+      <view class="preview-total">
+        优惠前 ￥{{preview.amountBeforeDiscount}}
+        <text wx:if="{{preview.discountAmount !== '0.00'}}"> · 优惠 ￥{{preview.discountAmount}}</text>
+      </view>
+    </view>
+
+    <view class="notice-card">
+      本交易由双方线下付款，平台不代收、不担保。请确认供货方与商品信息后再导入。
+    </view>
+
+    <!-- 第 1 步：输入订单手机号 -->
+    <view wx:if="{{step === 'phone'}}" class="card">
+      <view class="section-title">验证采购手机号</view>
+      <view class="field-tip">请输入供货方登记在订单上的完整手机号</view>
+      <input class="share-input" type="number" maxlength="11" placeholder="11 位手机号"
+             value="{{phone}}" bindinput="onPhoneInput" />
+      <view wx:if="{{phoneHint}}" class="share-error">{{phoneHint}}</view>
+      <button class="btn-primary share-btn {{submitting ? 'btn-loading' : ''}}"
+              bindtap="submitPhone" disabled="{{submitting}}">下一步</button>
+    </view>
+
+    <!-- 第 2 步：已有账号登录 -->
+    <view wx:elif="{{step === 'login'}}" class="card">
+      <view class="section-title">登录后领取</view>
+      <view class="field-tip">该手机号已注册，请登录账号继续</view>
+      <input class="share-input" placeholder="账号或手机号" value="{{loginUsername}}"
+             bindinput="onLoginUsernameInput" />
+      <view class="pwd-wrap">
+        <input class="share-input" password="{{!showLoginPassword}}" placeholder="登录密码"
+               value="{{loginPassword}}" bindinput="onLoginPasswordInput" />
+        <view class="pwd-toggle" bindtap="toggleLoginPassword">{{showLoginPassword ? '隐藏' : '显示'}}</view>
+      </view>
+      <button class="btn-primary share-btn {{submitting ? 'btn-loading' : ''}}"
+              bindtap="handleLogin" disabled="{{submitting}}">登录并领取</button>
+      <view class="link-btn" bindtap="backToPhone">手机号填错了？返回</view>
+    </view>
+
+    <!-- 第 3 步：新账号注册 -->
+    <view wx:elif="{{step === 'register'}}" class="card">
+      <view class="section-title">注册采购账号</view>
+      <view class="field-tip">手机号已由分享订单锁定，注册后将自动匹配</view>
+      <input class="share-input" placeholder="昵称（2-20 位）" value="{{regNickname}}"
+             bindinput="onRegNicknameInput" maxlength="20" />
+      <view class="pwd-wrap">
+        <input class="share-input" password="{{!showRegPassword}}" placeholder="设置密码（6-32 位）"
+               value="{{regPassword}}" bindinput="onRegPasswordInput" />
+        <view class="pwd-toggle" bindtap="toggleRegPassword">{{showRegPassword ? '隐藏' : '显示'}}</view>
+      </view>
+      <input class="share-input" password="{{!showRegPassword}}" placeholder="再次输入密码"
+             value="{{regConfirm}}" bindinput="onRegConfirmInput" />
+      <button class="btn-primary share-btn {{submitting ? 'btn-loading' : ''}}"
+              bindtap="handleRegister" disabled="{{submitting}}">注册并领取</button>
+      <view class="link-btn" bindtap="backToPhone">手机号填错了？返回</view>
+    </view>
+
+    <!-- 第 4 步：选择/创建采购店铺 -->
+    <view wx:elif="{{step === 'store'}}" class="card">
+      <view class="section-title">选择采购店铺</view>
+      <view class="field-tip">商品将导入到当前采购店铺，库存初始为 0</view>
+
+      <block wx:if="{{hasStore}}">
+        <view wx:if="{{myStores.length > 1}}" class="store-picker">
+          <picker range="{{myStores}}" range-key="name" value="{{selectedStoreIndex}}" bindchange="onStoreChange">
+            <view class="picker-value">{{myStores[selectedStoreIndex].name}} ▾</view>
+          </picker>
+        </view>
+        <view wx:else class="store-current">
+          当前店铺：{{myStores.length ? myStores[0].name : '当前店铺'}}
+        </view>
+        <button class="btn-primary share-btn {{submitting ? 'btn-loading' : ''}}"
+                bindtap="confirmStore" disabled="{{submitting}}">使用该店铺并继续</button>
+      </block>
+
+      <block wx:else>
+        <view class="field-tip">你还没有店铺，请先创建一个采购店铺</view>
+        <input class="share-input" placeholder="店铺名称" value="{{storeName}}"
+               bindinput="onStoreNameInput" maxlength="30" />
+        <button class="btn-primary share-btn {{submitting ? 'btn-loading' : ''}}"
+                bindtap="confirmStore" disabled="{{submitting}}">创建店铺并继续</button>
+      </block>
+    </view>
+  </block>
+</view>

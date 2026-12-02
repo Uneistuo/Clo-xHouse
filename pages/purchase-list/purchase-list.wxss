@@ -1,0 +1,111 @@
+/* 进货交易列表 */
+.purchase-list-page {
+  padding-bottom: calc(var(--space-tabbar-bottom, 124rpx) + env(safe-area-inset-bottom) + 40rpx);
+}
+
+.role-tabs {
+  display: flex;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1rpx solid var(--glass-border);
+  border-radius: 999rpx;
+  padding: 6rpx;
+  margin-bottom: 20rpx;
+}
+.role-tab {
+  flex: 1;
+  text-align: center;
+  font-size: 27rpx;
+  color: var(--text-2);
+  padding: 14rpx 0;
+  border-radius: 999rpx;
+  transition: all 0.2s ease;
+}
+.role-tab.active {
+  color: #fff;
+  font-weight: 600;
+  background: linear-gradient(135deg, #8a9bf9 0%, #b3a1fb 100%);
+  box-shadow: var(--shadow-soft-1);
+}
+
+.status-tabs {
+  display: flex;
+  gap: 14rpx;
+  margin-bottom: 22rpx;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.status-tab {
+  flex-shrink: 0;
+  font-size: 25rpx;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.4);
+  border-radius: 999rpx;
+  padding: 8rpx 22rpx;
+  border: 1rpx solid var(--glass-border);
+}
+.status-tab.active {
+  color: #fff;
+  background: linear-gradient(135deg, #8a9bf9 0%, #b3a1fb 100%);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.trade-card {
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+.trade-no {
+  font-size: var(--font-h3);
+  font-weight: bold;
+  color: var(--text-1);
+}
+.trade-mid {
+  margin-top: 14rpx;
+}
+.trade-time {
+  font-size: 24rpx;
+  color: var(--text-2);
+}
+.trade-amount {
+  font-size: 38rpx;
+  font-weight: 800;
+  color: var(--primary);
+}
+.trade-bottom {
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--hairline);
+}
+.trade-sub {
+  font-size: 24rpx;
+  color: var(--text-2);
+}
+
+.skeleton-row {
+  padding: 28rpx 24rpx;
+}
+.sk-line {
+  height: 24rpx;
+  border-radius: 12rpx;
+  background: rgba(123, 140, 247, 0.12);
+  margin-bottom: 18rpx;
+}
+.sk-line:last-child {
+  margin-bottom: 0;
+}
+.sk-w50 {
+  width: 50%;
+}
+.sk-w80 {
+  width: 80%;
+}
+.sk-w35 {
+  width: 35%;
+}
+
+.loading-tip {
+  text-align: center;
+  color: var(--text-2);
+  font-size: 24rpx;
+  padding: 20rpx 0;
+}

@@ -41,6 +41,44 @@ export const STATUS_CLASS: Record<string, string> = {
 /** 收款方式文案 */
 export const PAY_METHOD_TEXT: Record<string, string> = { offline: '线下收款' };
 
+/** 进货交易状态 -> 中文文案 */
+export const PURCHASE_STATUS_TEXT: Record<string, string> = {
+  awaiting_buyer: '待采购方确认',
+  confirmed: '已确认待发货',
+  shipped: '已发货',
+  partially_received: '部分收货',
+  received: '已收货待结款',
+  completed: '已完成',
+  cancelled: '已取消',
+  after_sales: '售后中'
+};
+
+/** 进货交易状态 -> 标签样式类名 */
+export const PURCHASE_STATUS_CLASS: Record<string, string> = {
+  awaiting_buyer: 'tag-orange',
+  confirmed: 'tag-blue',
+  shipped: 'tag-blue',
+  partially_received: 'tag-orange',
+  received: 'tag-green',
+  completed: 'tag-green',
+  cancelled: 'tag-gray',
+  after_sales: 'tag-red'
+};
+
+/** 进货付款状态 -> 中文文案 */
+export const PURCHASE_PAYMENT_TEXT: Record<string, string> = {
+  unpaid: '未结款',
+  partial: '部分结款',
+  paid: '已结清'
+};
+
+/** 进货付款状态 -> 标签样式类名 */
+export const PURCHASE_PAYMENT_CLASS: Record<string, string> = {
+  unpaid: 'tag-orange',
+  partial: 'tag-blue',
+  paid: 'tag-green'
+};
+
 /** 会员等级（按累计消费金额派生，前端统一口径） */
 export interface MemberLevel {
   key: string;

@@ -23,6 +23,15 @@
           aria-role="tab" aria-label="{{item.text}}">{{item.text}}</view>
   </view>
 
+  <!-- 进货交易入口：零售订单与进货订单分开展示 -->
+  <view class="purchase-entry" bindtap="goPurchase" aria-role="button" aria-label="进入进货交易">
+    <view class="purchase-entry-left">
+      <view class="icon icon-receipt purchase-entry-icon"></view>
+      <text>进货交易（供货 / 采购）</text>
+    </view>
+    <view class="icon icon-chevron-right purchase-entry-arrow"></view>
+  </view>
+
   <!-- 骨架屏（首次加载，统一使用 skeleton-card 组件） -->
   <block wx:if="{{loading && !loaded}}">
     <view wx:for="{{[1,2,3]}}" wx:key="*this" class="card order-card">

@@ -1,0 +1,165 @@
+/* 货款页 */
+.payment-page {
+  padding-bottom: 60rpx;
+}
+.pay-summary {
+  padding: 28rpx 24rpx;
+}
+.pay-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 26rpx;
+  color: var(--text-2);
+  padding: 10rpx 0;
+}
+.pay-strong {
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 32rpx;
+}
+.pay-remaining {
+  border-top: 1rpx solid var(--hairline);
+  margin-top: 8rpx;
+  padding-top: 18rpx;
+}
+.pay-tip {
+  font-size: 22rpx;
+  color: var(--text-3);
+  margin-top: 12rpx;
+}
+.pay-tip.center {
+  text-align: center;
+  margin-top: 16rpx;
+}
+
+.pay-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14rpx 0;
+}
+.pay-field-col {
+  display: block;
+}
+.pay-label {
+  font-size: 26rpx;
+  color: var(--text-2);
+}
+.pay-input-wrap {
+  display: flex;
+  align-items: center;
+  width: 240rpx;
+  height: 76rpx;
+  padding: 0 18rpx;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1rpx solid var(--glass-border);
+}
+.price-prefix {
+  font-size: 28rpx;
+  color: var(--text-2);
+}
+.pay-input {
+  flex: 1;
+  font-size: 30rpx;
+  color: var(--text-1);
+}
+.pay-input.full {
+  width: 100%;
+  height: 76rpx;
+  margin-top: 12rpx;
+  padding: 0 18rpx;
+  box-sizing: border-box;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1rpx solid var(--glass-border);
+}
+
+.proof-wrap {
+  margin-top: 12rpx;
+}
+.proof-add {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 20rpx;
+  border: 1rpx dashed var(--glass-border);
+  background: rgba(255, 255, 255, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  font-size: 24rpx;
+  gap: 8rpx;
+}
+.proof-item {
+  position: relative;
+  width: 200rpx;
+  height: 200rpx;
+}
+.proof-img {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 20rpx;
+}
+.proof-remove {
+  position: absolute;
+  top: -14rpx;
+  right: -14rpx;
+  width: 44rpx;
+  height: 44rpx;
+  line-height: 40rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 30rpx;
+}
+
+.pay-btn {
+  width: 100%;
+  margin-top: 28rpx;
+  font-size: 28rpx;
+}
+.pay-btn::after {
+  border: none;
+}
+
+.done-card {
+  text-align: center;
+}
+
+.pay-record {
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid var(--hairline);
+}
+.pay-record:last-child {
+  border-bottom: none;
+}
+.pay-record-amount {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--text-1);
+}
+.pay-record-time {
+  font-size: 22rpx;
+  color: var(--text-3);
+  margin-top: 6rpx;
+}
+.pay-record-note,
+.pay-record-review {
+  font-size: 23rpx;
+  color: var(--text-2);
+  margin-top: 6rpx;
+}
+.pay-record-proof {
+  font-size: 23rpx;
+  color: var(--primary-dark);
+  margin-top: 8rpx;
+}
+
+.field-tip {
+  font-size: 24rpx;
+  color: var(--text-2);
+  margin-bottom: 12rpx;
+}

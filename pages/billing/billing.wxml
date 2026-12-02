@@ -12,6 +12,14 @@
   </view>
 
   <block wx:else>
+  <!-- 开单模式：零售 / 进货（默认零售，明确切换后才启用进货字段） -->
+  <view class="mode-switch">
+    <view class="mode-item {{mode === 'retail' ? 'active' : ''}}" data-mode="retail" bindtap="switchMode"
+          aria-role="tab" aria-label="零售开单">零售开单</view>
+    <view class="mode-item {{mode === 'purchase' ? 'active' : ''}}" data-mode="purchase" bindtap="switchMode"
+          aria-role="tab" aria-label="进货模式">进货模式</view>
+  </view>
+
   <!-- 商品搜索 -->
   <view class="search-wrap">
     <view class="icon icon-search search-icon"></view>
@@ -68,7 +76,15 @@
       <view class="cart-spec">
         <text wx:if="{{item.color}}" class="tag">{{item.color}}</text>
         <text wx:if="{{item.size}}" class="tag">{{item.size}}</text>
-        <text class="price">￥{{item.subtotal}}</text>
+        <block wx:if="{{mode === 'purchase'}}">
+          <view class="deal-price">
+            <text class="deal-label">成交价 ￥</text>
+            <input class="deal-input" type="digit" value="{{item.price}}" data-index="{{index}}"
+                   bindinput="onDealPriceInput" />
+            <text class="deal-subtotal">小计 ￥{{item.subtotal}}</text>
+          </view>
+        </block>
+        <text wx:else class="price">￥{{item.subtotal}}</text>
       </view>
       <view class="cart-ctrl">
         <view class="stepper">
@@ -85,7 +101,7 @@
   </view>
 
   <!-- 顾客手机（选填）：输入 11 位显示"添加"按钮，输入 4 位显示匹配的会员预选 -->
-  <view class="field-block">
+  <view wx:if="{{mode === 'retail'}}" class="field-block">
     <view class="field-label">顾客手机（选填）</view>
     <view class="phone-input-wrap">
       <input class="field-input phone-input" type="number" placeholder="11 位手机号" value="{{customerPhone}}"
@@ -105,6 +121,26 @@
     </view>
   </view>
 
+  <!-- 进货模式：采购方手机号 / 整单优惠 / 分次结款 -->
+  <view wx:if="{{mode === 'purchase'}}" class="field-block">
+    <view class="field-label">采购方手机号（必填）</view>
+    <view class="phone-input-wrap">
+      <input class="field-input phone-input" type="number" placeholder="供货方提供的采购方手机号" value="{{buyerPhone}}"
+             bindinput="onBuyerPhoneInput" placeholder-class="ph" maxlength="11" aria-label="采购方手机号" />
+    </view>
+    <view class="phone-count {{buyerPhone.length === 11 ? 'done' : ''}}">{{buyerPhone.length}} / 11</view>
+
+    <view class="field-label">整单优惠</view>
+    <input class="field-input" type="digit" placeholder="0.00" value="{{discountAmount}}"
+           bindinput="onDiscountInput" placeholder-class="ph" aria-label="整单优惠" />
+
+    <view class="installment-row">
+      <view class="installment-label">允许分次结款（最多 3 笔）</view>
+      <switch checked="{{installmentsAllowed}}" bindchange="toggleInstallments" color="#7B8CF7" />
+    </view>
+    <view class="purchase-due">优惠后应付：<text class="price">￥{{purchaseDue}}</text></view>
+  </view>
+
   <!-- 订单备注 -->
   <view class="field-block">
     <view class="field-label">订单备注</view>
@@ -117,11 +153,11 @@
   <view class="footer-bar {{dockPulling ? 'dock-pulling' : ''}} {{dockHidden ? 'dock-hidden' : ''}}" bindanimationend="onDockPullEnd">
     <view class="footer-left">
       <view class="footer-spec">{{cart.length}} 种规格</view>
-      <view class="footer-price">¥{{totalAmount}}</view>
+      <view class="footer-price">¥{{mode === 'purchase' ? purchaseDue : totalAmount}}</view>
     </view>
     <view class="footer-btn {{cart.length === 0 || submitting ? 'disabled' : ''}} {{submitting ? 'btn-loading' : ''}}" bindtap="submitOrder"
-          aria-role="button" aria-label="收款并出单，共 {{totalQuantity}} 件，合计 {{totalAmount}} 元">
-      {{submitting ? '提交中…' : '收款并出单'}}
+          aria-role="button" aria-label="{{mode === 'purchase' ? '生成进货订单' : '收款并出单'}}，共 {{totalQuantity}} 件，合计 {{mode === 'purchase' ? purchaseDue : totalAmount}} 元">
+      {{mode === 'purchase' ? (submitting ? '生成中…' : '生成进货订单') : (submitting ? '提交中…' : '收款并出单')}}
     </view>
   </view>
 
@@ -168,6 +204,22 @@
     </view>
   </view>
   </block>
+
+  <!-- 进货订单生成成功：分享给采购方 / 查看订单 -->
+  <view wx:if="{{purchaseSuccess}}" class="mask" bindtap="closePurchaseSuccess">
+    <view class="modal success-modal" catchtap="noop">
+      <view class="success-title">进货订单已生成</view>
+      <view class="success-order">{{purchaseSuccess.tradeNo}}</view>
+      <view class="success-amount">￥{{purchaseSuccess.amountDue}}</view>
+      <view class="success-status pending">库存已扣减，等待采购方确认</view>
+      <button class="btn-primary action-btn" open-type="share">分享给采购方</button>
+      <button class="btn-ghost action-btn" bindtap="copyPurchaseSharePath">复制分享路径</button>
+      <view class="modal-btns">
+        <button class="btn-ghost modal-btn" bindtap="closePurchaseSuccess">继续开单</button>
+        <button class="btn-primary modal-btn primary" bindtap="goPurchaseDetail">查看订单</button>
+      </view>
+    </view>
+  </view>
 
   <!-- 开单成功卡片（替代系统 modal：可继续开单 / 查看订单 / 补打小票） -->
   <view wx:if="{{successInfo}}" class="mask" bindtap="closeSuccess">

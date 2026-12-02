@@ -170,6 +170,8 @@ Page({
       if (!Array.isArray(cart) || !cart.length) {
         wx.setStorageSync('billing_preset_frequent', 1);
       }
+      // 快速开单固定进入零售模式（避免上次进货模式的改价残留）
+      wx.setStorageSync('billing_retail_mode', 1);
     } catch (e) {}
     wx.switchTab({ url: '/pages/billing/billing' });
   },

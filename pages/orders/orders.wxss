@@ -129,3 +129,30 @@
     transform: none;
   }
 }
+
+/* 进货交易入口 */
+.purchase-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 24rpx;
+  margin-bottom: 24rpx;
+  border-radius: var(--radius-card);
+  background: rgba(123, 140, 247, 0.08);
+  border: 1rpx solid var(--glass-border);
+}
+.purchase-entry-left {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  font-size: 26rpx;
+  color: var(--text-1);
+}
+.purchase-entry-icon {
+  color: var(--primary-dark);
+  font-size: 30rpx;
+}
+.purchase-entry-arrow {
+  color: var(--text-3);
+  font-size: 24rpx;
+}

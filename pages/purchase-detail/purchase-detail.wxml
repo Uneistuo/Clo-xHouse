@@ -1,0 +1,212 @@
+<!--进货订单详情（供货方 / 采购方共用）-->
+<view class="page glow-page purchase-detail-page">
+  <view wx:if="{{loading && !trade}}" class="empty">加载中...</view>
+
+  <block wx:elif="{{trade}}">
+    <!-- 状态卡 -->
+    <view class="card pd-status-card">
+      <view class="tag {{statusClass}} pd-status-tag">{{statusText}}</view>
+      <view class="pd-amount">应付 ￥{{dueText}}</view>
+      <view class="pd-sub">
+        <text class="tag {{paymentClass}}">{{paymentText}}</text>
+        <text class="pd-role">{{role === 'supplier' ? '我是供货方' : '我是采购方'}}</text>
+      </view>
+      <view class="pd-no">{{trade.tradeNo}}</view>
+    </view>
+
+    <!-- 时间线 -->
+    <view class="card">
+      <view class="section-title">交易动态</view>
+      <view class="timeline">
+        <view wx:for="{{timeline}}" wx:key="key" class="timeline-item {{item.done ? 'is-done' : 'is-pending'}}">
+          <view class="timeline-dot {{item.done ? 'done' : 'pending'}}"></view>
+          <view class="timeline-content">
+            <view class="timeline-label">{{item.label}}</view>
+            <view class="timeline-time">{{item.done ? item.time : '待更新'}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 商品明细 -->
+    <view class="card">
+      <view class="section-title">商品明细</view>
+      <view wx:for="{{items}}" wx:key="id" class="pd-item">
+        <view class="pd-item-info">
+          <view class="pd-item-name ellipsis">{{item.goodsName}}</view>
+          <view class="pd-item-spec">
+            <text wx:if="{{item.goodsNo}}" class="pd-item-no">{{item.goodsNo}}</text>
+            <text wx:if="{{item.color}}" class="tag tag-blue">{{item.color}}</text>
+            <text wx:if="{{item.size}}" class="tag tag-blue">{{item.size}}</text>
+          </view>
+          <view class="pd-item-meta">
+            ￥{{item.unitPrice}} × {{item.quantity}}
+            <text wx:if="{{item.discountShare !== '0.00'}}"> · 优惠分摊 ￥{{item.discountShare}}</text>
+          </view>
+          <view class="pd-item-recv">
+            已发 {{item.shippedQuantity}} · 已收 {{item.receivedQuantity}} / {{item.quantity}}
+          </view>
+        </view>
+        <view class="pd-item-amount">￥{{item.amountText}}</view>
+      </view>
+      <view class="pd-total">
+        优惠前 ￥{{amountBeforeText}}
+        <text wx:if="{{discountText !== '0.00'}}"> · 优惠 ￥{{discountText}}</text>
+      </view>
+    </view>
+
+    <!-- 金额与物流 -->
+    <view class="card">
+      <view class="section-title">交易信息</view>
+      <view class="info-row"><text class="info-label">供货方</text><text class="info-value">{{trade.supplierName}}</text></view>
+      <view class="info-row"><text class="info-label">采购方</text><text class="info-value">{{trade.buyerPhone || '—'}}</text></view>
+      <view class="info-row"><text class="info-label">应付金额</text><text class="info-value">￥{{dueText}}</text></view>
+      <view class="info-row"><text class="info-label">已结款</text><text class="info-value">￥{{paidText}}</text></view>
+      <view class="info-row"><text class="info-label">剩余应付</text><text class="info-value pd-strong">￥{{remainingText}}</text></view>
+      <view wx:if="{{trade.logisticsCompany || trade.trackingNo}}" class="info-row">
+        <text class="info-label">物流</text>
+        <text class="info-value">{{trade.logisticsCompany}} {{trade.trackingNo}}</text>
+      </view>
+      <view wx:if="{{trade.remark}}" class="info-row"><text class="info-label">备注</text><text class="info-value">{{trade.remark}}</text></view>
+    </view>
+
+    <!-- 付款记录 -->
+    <view wx:if="{{payments.length > 0}}" class="card">
+      <view class="section-title">付款记录</view>
+      <view wx:for="{{payments}}" wx:key="id" class="pd-pay">
+        <view class="row-between">
+          <view class="pd-pay-amount">￥{{item.amountText}}</view>
+          <view class="tag {{item.statusClass}}">{{item.statusText}}</view>
+        </view>
+        <view class="pd-pay-time">{{item.createdAt}}</view>
+        <view wx:if="{{item.note}}" class="pd-pay-note">说明：{{item.note}}</view>
+        <view wx:if="{{item.reviewNote}}" class="pd-pay-note">审核：{{item.reviewNote}}</view>
+        <view class="pd-pay-links">
+          <text wx:if="{{item.proofUrl}}" class="pd-link" data-url="{{item.proofUrl}}" bindtap="previewProof">查看凭证</text>
+          <text wx:if="{{role === 'supplier' && item.status === 'pending_review'}}"
+                class="pd-link" data-id="{{item.id}}" bindtap="openReview">审核</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 操作区 -->
+    <view class="card pd-actions">
+      <!-- 供货方：待采购方确认 -> 分享/撤销/取消 -->
+      <block wx:if="{{role === 'supplier' && trade.tradeStatus === 'awaiting_buyer'}}">
+        <block wx:if="{{shareToken}}">
+          <button class="btn-primary action-btn" open-type="share">分享给采购方</button>
+          <button class="btn-ghost action-btn" bindtap="copySharePath">复制分享路径</button>
+          <button class="btn-ghost action-btn" bindtap="generateShare" disabled="{{actionLoading}}">重新生成分享链接</button>
+          <button class="btn-danger action-btn" bindtap="revokeShare" disabled="{{actionLoading}}">撤销分享</button>
+        </block>
+        <block wx:else>
+          <button class="btn-primary action-btn" bindtap="generateShare" disabled="{{actionLoading}}">生成分享链接</button>
+        </block>
+        <button class="btn-danger action-btn" bindtap="cancelTrade" disabled="{{actionLoading}}">取消订单</button>
+      </block>
+
+      <!-- 供货方：已确认 -> 发货/取消 -->
+      <block wx:elif="{{role === 'supplier' && trade.tradeStatus === 'confirmed'}}">
+        <button class="btn-primary action-btn" bindtap="openShip" disabled="{{actionLoading}}">填写发货信息</button>
+        <button class="btn-danger action-btn" bindtap="cancelTrade" disabled="{{actionLoading}}">取消订单</button>
+      </block>
+
+      <!-- 供货方：已发货 -> 等待采购方收货 -->
+      <block wx:elif="{{role === 'supplier'}}">
+        <view wx:if="{{trade.tradeStatus === 'shipped' || trade.tradeStatus === 'partially_received'}}" class="action-none">
+          等待采购方确认收货，付款可在上方记录中审核
+        </view>
+        <view wx:elif="{{trade.tradeStatus === 'received'}}" class="action-none">
+          采购方已收货，等待结清货款（可在上方记录中审核付款）
+        </view>
+        <view wx:elif="{{trade.tradeStatus === 'completed'}}" class="action-none">交易已完成</view>
+        <view wx:elif="{{trade.tradeStatus === 'cancelled'}}" class="action-none">订单已取消</view>
+        <view wx:else class="action-none">售后处理中，请与采购方线下协商</view>
+      </block>
+
+      <!-- 采购方：未导入前仅能去确认导入；导入后才可收货/付款/取消 -->
+      <block wx:if="{{role === 'buyer'}}">
+        <block wx:if="{{!trade.buyerStoreId}}">
+          <button wx:if="{{trade.tradeStatus === 'awaiting_buyer'}}" class="btn-primary action-btn" bindtap="goConfirm">
+            去确认商品并导入
+          </button>
+          <view wx:else class="action-none">该订单尚未绑定采购店铺</view>
+        </block>
+
+        <block wx:else>
+          <block wx:if="{{trade.tradeStatus === 'shipped' || trade.tradeStatus === 'partially_received'}}">
+            <button class="btn-primary action-btn" bindtap="openReceipt" disabled="{{actionLoading}}">确认收货</button>
+          </block>
+
+          <block wx:if="{{trade.tradeStatus !== 'cancelled' && trade.tradeStatus !== 'completed' && remainingText !== '0.00'}}">
+            <button class="btn-primary action-btn" bindtap="goPayment">提交付款凭证</button>
+          </block>
+
+          <block wx:if="{{trade.tradeStatus === 'awaiting_buyer' || trade.tradeStatus === 'confirmed'}}">
+            <button class="btn-danger action-btn" bindtap="cancelTrade" disabled="{{actionLoading}}">取消订单</button>
+          </block>
+
+          <view wx:if="{{trade.tradeStatus === 'confirmed'}}" class="action-none">等待供货方发货</view>
+          <view wx:if="{{trade.tradeStatus === 'received' || trade.tradeStatus === 'completed'}}" class="action-none">
+            {{trade.tradeStatus === 'completed' ? '交易已完成' : '已收货，等待结清货款'}}
+          </view>
+          <view wx:if="{{trade.tradeStatus === 'cancelled'}}" class="action-none">订单已取消</view>
+        </block>
+      </block>
+    </view>
+  </block>
+
+  <view wx:else class="empty">进货订单不存在或无权查看</view>
+
+  <!-- 发货弹窗 -->
+  <view wx:if="{{shipVisible}}" class="mask" bindtap="closeShip">
+    <view class="modal" catchtap="noop">
+      <view class="modal-title">填写发货信息</view>
+      <input class="pd-input" placeholder="物流公司（选填）" value="{{shipCompany}}" bindinput="onShipCompanyInput" maxlength="60" />
+      <input class="pd-input" placeholder="运单号（选填）" value="{{shipTracking}}" bindinput="onShipTrackingInput" maxlength="64" />
+      <view class="modal-btns">
+        <button class="btn-ghost modal-btn" bindtap="closeShip">取消</button>
+        <button class="btn-primary modal-btn primary {{actionLoading ? 'btn-loading' : ''}}"
+                bindtap="submitShip" disabled="{{actionLoading}}">确认发货</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 审核付款弹窗 -->
+  <view wx:if="{{reviewVisible}}" class="mask" bindtap="closeReview">
+    <view class="modal" catchtap="noop">
+      <view class="modal-title">审核付款</view>
+      <view class="modal-sub">本次付款 ￥{{reviewAmountText}}</view>
+      <view class="review-actions">
+        <view class="review-chip {{reviewAction === 'approve' ? 'active' : ''}}" data-action="approve" bindtap="pickReviewAction">通过</view>
+        <view class="review-chip reject {{reviewAction === 'reject' ? 'active' : ''}}" data-action="reject" bindtap="pickReviewAction">驳回</view>
+      </view>
+      <input class="pd-input" placeholder="审核说明（选填）" value="{{reviewNote}}" bindinput="onReviewNoteInput" maxlength="200" />
+      <view class="modal-btns">
+        <button class="btn-ghost modal-btn" bindtap="closeReview">取消</button>
+        <button class="btn-primary modal-btn primary {{actionLoading ? 'btn-loading' : ''}}"
+                bindtap="submitReview" disabled="{{actionLoading}}">确认</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 确认收货弹窗 -->
+  <view wx:if="{{receiptVisible}}" class="mask" bindtap="closeReceipt">
+    <view class="modal" catchtap="noop">
+      <view class="modal-title">确认本次收货</view>
+      <view wx:for="{{receiptItems}}" wx:key="id" class="receipt-row">
+        <view class="receipt-name ellipsis">{{item.goodsName}}</view>
+        <view class="receipt-qty">
+          <text class="receipt-remain">待收 {{item.remaining}}</text>
+          <input class="receipt-input" type="number" value="{{item.qty}}"
+                 data-index="{{index}}" bindinput="onReceiptQtyInput" />
+        </view>
+      </view>
+      <view class="modal-btns">
+        <button class="btn-ghost modal-btn" bindtap="closeReceipt">取消</button>
+        <button class="btn-primary modal-btn primary {{actionLoading ? 'btn-loading' : ''}}"
+                bindtap="submitReceipt" disabled="{{actionLoading}}">确认收货</button>
+      </view>
+    </view>
+  </view>
+</view>

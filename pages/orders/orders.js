@@ -135,5 +135,10 @@ Page({
   /** 去开单 */
   goBilling() {
     wx.switchTab({ url: '/pages/billing/billing' });
+  },
+
+  /** 进货交易列表（供货 / 采购） */
+  goPurchase() {
+    wx.navigateTo({ url: '/pages/purchase-list/purchase-list?role=supplier' });
   }
 });

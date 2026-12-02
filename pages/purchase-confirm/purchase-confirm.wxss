@@ -1,0 +1,117 @@
+/* 采购确认页 */
+.confirm-page {
+  padding-bottom: 60rpx;
+}
+.confirm-head {
+  text-align: center;
+  padding: 32rpx 24rpx;
+}
+.confirm-supplier {
+  font-size: 27rpx;
+  color: var(--text-2);
+}
+.confirm-amount {
+  font-size: 48rpx;
+  font-weight: 800;
+  color: var(--primary);
+  margin-top: 12rpx;
+}
+.confirm-sub {
+  font-size: 23rpx;
+  color: var(--text-2);
+  margin-top: 8rpx;
+}
+.confirm-status {
+  font-size: 24rpx;
+  color: var(--text-3);
+  margin-top: 8rpx;
+}
+
+.confirm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid var(--hairline);
+}
+.confirm-info {
+  flex: 1;
+  overflow: hidden;
+  margin-right: 16rpx;
+}
+.confirm-name {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--text-1);
+}
+.confirm-spec {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 8rpx;
+}
+.confirm-cost {
+  font-size: 22rpx;
+  color: var(--text-2);
+  margin-top: 8rpx;
+}
+.price-input-wrap {
+  display: flex;
+  align-items: center;
+  width: 190rpx;
+  height: 72rpx;
+  padding: 0 16rpx;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1rpx solid var(--glass-border);
+}
+.price-prefix {
+  font-size: 26rpx;
+  color: var(--text-2);
+  margin-right: 4rpx;
+}
+.price-input {
+  flex: 1;
+  font-size: 28rpx;
+  color: var(--text-1);
+}
+
+.preview-no {
+  font-size: 22rpx;
+  color: var(--text-3);
+}
+.preview-qty {
+  font-size: 24rpx;
+  color: var(--text-2);
+}
+
+.notice-card {
+  margin: 0 0 20rpx;
+  padding: 20rpx 24rpx;
+  border-radius: var(--radius-card);
+  background: rgba(123, 140, 247, 0.08);
+  border: 1rpx solid var(--glass-border);
+  color: var(--text-2);
+  font-size: 23rpx;
+  line-height: 1.6;
+}
+
+.field-tip {
+  font-size: 24rpx;
+  color: var(--text-2);
+  margin-bottom: 12rpx;
+}
+
+.share-btn,
+.confirm-btn {
+  width: 100%;
+  font-size: 28rpx;
+}
+.share-btn::after,
+.confirm-btn::after {
+  border: none;
+}
+.imported-card {
+  text-align: center;
+}

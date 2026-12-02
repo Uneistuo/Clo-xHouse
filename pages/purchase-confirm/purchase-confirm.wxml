@@ -1,0 +1,56 @@
+<!--采购确认页：设置本店零售价后导入-->
+<view class="page glow-page confirm-page">
+  <view wx:if="{{loading}}" class="empty">加载中...</view>
+
+  <block wx:elif="{{trade}}">
+    <view class="card confirm-head">
+      <view class="confirm-supplier">供货方：{{trade.supplierName}}</view>
+      <view class="confirm-amount">应付 ￥{{amountDueText}}</view>
+      <view class="confirm-sub">
+        优惠前 ￥{{amountBeforeText}}
+        <text wx:if="{{discountText !== '0.00'}}"> · 整单优惠 ￥{{discountText}}</text>
+      </view>
+      <view class="confirm-status">{{statusText}}</view>
+    </view>
+
+    <view wx:if="{{imported}}" class="card imported-card">
+      <view class="section-title">商品已导入</view>
+      <view class="field-tip">该进货订单已导入本店，请前往订单详情确认收货。</view>
+      <button class="btn-primary share-btn" bindtap="goDetail">查看进货订单</button>
+    </view>
+
+    <block wx:else>
+      <view class="card">
+        <view class="section-title">为本店设置零售价</view>
+        <view class="field-tip">导入后商品库存为 0，确认收货后才增加可售库存。</view>
+
+        <view wx:for="{{items}}" wx:key="id" class="confirm-item">
+          <view class="confirm-info">
+            <view class="confirm-name ellipsis">{{item.goodsName}}</view>
+            <view class="confirm-spec">
+              <text wx:if="{{item.goodsNo}}" class="preview-no">{{item.goodsNo}}</text>
+              <text wx:if="{{item.color}}" class="tag tag-blue">{{item.color}}</text>
+              <text wx:if="{{item.size}}" class="tag tag-blue">{{item.size}}</text>
+              <text class="preview-qty">× {{item.quantity}}</text>
+            </view>
+            <view class="confirm-cost">进货价 ￥{{item.unitPrice}} · 小计 ￥{{item.lineAmount}}</view>
+          </view>
+          <view class="price-input-wrap">
+            <text class="price-prefix">￥</text>
+            <input class="price-input" type="digit" placeholder="零售价" value="{{item.retailPrice}}"
+                   data-index="{{index}}" bindinput="onPriceInput" />
+          </view>
+        </view>
+      </view>
+
+      <view class="notice-card">
+        确认后将为每款商品在本店创建商品与规格，并记录待收数量。重复确认不会重复创建。
+      </view>
+
+      <button class="btn-primary confirm-btn {{submitting ? 'btn-loading' : ''}}"
+              bindtap="confirmImport" disabled="{{submitting}}">确认导入商品</button>
+    </block>
+  </block>
+
+  <view wx:else class="empty">进货订单不存在或无权查看</view>
+</view>
