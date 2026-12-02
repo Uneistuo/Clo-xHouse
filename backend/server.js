@@ -24,6 +24,8 @@ const statsRoutes = require('./routes/stats');
 const uploadRoutes = require('./routes/upload');
 const platformRoutes = require('./routes/platform');
 const customerRoutes = require('./routes/customer');
+const purchaseTradeRoutes = require('./routes/purchase-trades');
+const purchaseShareRoutes = require('./routes/purchase-share');
 
 /** 上传路由 JSON 体上限（R5）：content-length 预检与 body-parser 共用同一常量 */
 const UPLOAD_BODY_LIMIT = 8 * 1024 * 1024;
@@ -127,6 +129,8 @@ function createApp() {
   app.use('/api/upload', uploadRoutes); // 图片上传
   app.use('/api/platform', platformRoutes); // 平台管理（开单白名单）
   app.use('/api/customer', customerRoutes); // 客户/会员（开单时添加/识别老客户）
+  app.use('/api/purchase-trades', purchaseTradeRoutes); // 商家间进货交易（供货/采购）
+  app.use('/api/purchase-share', purchaseShareRoutes); // 进货分享（匿名预览/手机号匹配/注册）
 
   // ---- Swagger API 在线文档（P3-3）：/api-docs，可用 ENABLE_API_DOCS=false 关闭 ----
   if (config.ENABLE_API_DOCS) {

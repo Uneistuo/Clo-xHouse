@@ -122,6 +122,7 @@ const options = {
       { name: '上传', description: '商品图片上传' },
       { name: '平台', description: '平台管理员：开单白名单 / 店铺改名' },
       { name: '会员', description: '客户 / 会员管理' },
+      { name: '进货', description: '商家间进货：创建 / 分享 / 导入 / 收货 / 付款审核' },
       { name: '系统', description: '健康检查等' }
     ]
   },

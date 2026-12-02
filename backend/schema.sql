@@ -123,7 +123,123 @@ CREATE TABLE IF NOT EXISTS order_item (
   KEY idx_order_item_order (order_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 6. 客户/会员表（多租户：按 store_id 隔离；下单时通过手机号识别老客户）
+-- ============================================================
+-- 6. 商家间进货（purchase）业务表
+-- 与零售 orders / order_item 完全独立：进货交易自包含商品快照与金额，
+-- 普通零售订单列表 / 统计 / 打印查询不会被进货流程污染（方案第 5 节）。
+-- 金额统一使用 DECIMAL(12,2) 定点小数，避免 DOUBLE 的累计误差。
+-- 时间列沿用项目约定：'YYYY-MM-DD HH:mm:ss' 字符串（应用层 nowStr() 生成）。
+-- ============================================================
+
+-- 6.1 进货交易主表（供货方创建；采购方确认导入后写入 buyer_store_id）
+-- trade_status: awaiting_buyer / confirmed / shipped / partially_received / received / completed / cancelled / after_sales
+-- payment_status: unpaid / partial / paid（由已审核通过的付款金额汇总，非客户端提交）
+-- source: invoice_qr 线下发票二维码 / miniapp_link 小程序分享链接
+CREATE TABLE IF NOT EXISTS purchase_trade (
+  id                     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  trade_no               VARCHAR(32)  NOT NULL UNIQUE,          -- 进货单号（PT+日期+随机）
+  order_id               INT UNSIGNED NULL,                     -- 预留：关联零售订单（v1 自包含，暂不使用）
+  supplier_store_id      INT UNSIGNED NOT NULL,                 -- 供货方店铺 ID
+  supplier_name          VARCHAR(60)  NOT NULL DEFAULT '',      -- 供货方店铺名称快照（脱敏预览展示）
+  buyer_phone            VARCHAR(20)  NOT NULL DEFAULT '',      -- 采购方手机号（供货方提供，仅内部匹配）
+  buyer_store_id         INT UNSIGNED NOT NULL DEFAULT 0,       -- 采购方确认导入后写入
+  buyer_admin_id         INT UNSIGNED NOT NULL DEFAULT 0,       -- 采购方确认账号 ID
+  trade_status           VARCHAR(24)  NOT NULL DEFAULT 'awaiting_buyer',
+  payment_status         VARCHAR(16)  NOT NULL DEFAULT 'unpaid',
+  installments_allowed   TINYINT      NOT NULL DEFAULT 0,       -- 是否允许分次结款：1是 0否
+  amount_before_discount DECIMAL(12,2) NOT NULL DEFAULT 0.00,   -- 优惠前金额（商品行合计）
+  discount_amount        DECIMAL(12,2) NOT NULL DEFAULT 0.00,   -- 整单优惠（下单时锁定）
+  amount_due             DECIMAL(12,2) NOT NULL DEFAULT 0.00,   -- 优惠后应付金额
+  paid_amount            DECIMAL(12,2) NOT NULL DEFAULT 0.00,   -- 已审核通过的结款金额
+  source                 VARCHAR(16)  NOT NULL DEFAULT 'miniapp_link',
+  remark                 VARCHAR(500) NOT NULL DEFAULT '',
+  logistics_company      VARCHAR(60)  NOT NULL DEFAULT '',      -- 物流公司（第一版仅记录）
+  tracking_no            VARCHAR(64)  NOT NULL DEFAULT '',      -- 运单号（第一版仅记录）
+  share_token_hash       CHAR(64)     NULL DEFAULT NULL,        -- 分享令牌 SHA-256（只存哈希，NULL 表示已撤销）
+  share_expires_at       VARCHAR(19)  NOT NULL DEFAULT '',      -- 分享有效期
+  revoked_at             VARCHAR(19)  NOT NULL DEFAULT '',      -- 撤销时间
+  buyer_confirmed_at     VARCHAR(19)  NOT NULL DEFAULT '',      -- 采购方确认时间
+  imported_at            VARCHAR(19)  NOT NULL DEFAULT '',      -- 商品导入时间
+  shipped_at             VARCHAR(19)  NOT NULL DEFAULT '',      -- 发货时间
+  received_at            VARCHAR(19)  NOT NULL DEFAULT '',      -- 全部收货时间
+  completed_at           VARCHAR(19)  NOT NULL DEFAULT '',      -- 交易完成时间
+  cancelled_at           VARCHAR(19)  NOT NULL DEFAULT '',      -- 取消时间
+  created_by             INT UNSIGNED NOT NULL DEFAULT 0,       -- 供货方创建账号 ID
+  created_at             VARCHAR(19)  NOT NULL DEFAULT '',
+  updated_at             VARCHAR(19)  NOT NULL DEFAULT '',
+  UNIQUE KEY uniq_purchase_trade_share (share_token_hash),
+  KEY idx_purchase_trade_supplier (supplier_store_id, created_at),
+  KEY idx_purchase_trade_buyer (buyer_store_id, created_at),
+  KEY idx_purchase_trade_phone (buyer_phone),
+  KEY idx_purchase_trade_status (trade_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 6.2 进货交易商品快照（成交价 / 优惠分摊 / 收发数量 / 导入映射）
+CREATE TABLE IF NOT EXISTS purchase_trade_item (
+  id                INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  trade_id          INT UNSIGNED NOT NULL,
+  source_goods_id   INT UNSIGNED NOT NULL DEFAULT 0,            -- 供货方原商品 ID（仅内部审计）
+  source_sku_id     INT UNSIGNED NOT NULL DEFAULT 0,            -- 供货方原规格 ID（仅内部审计）
+  goods_no          VARCHAR(64)  NOT NULL DEFAULT '',           -- 商品货号快照
+  goods_name        VARCHAR(100) NOT NULL DEFAULT '',           -- 商品名称快照
+  image             VARCHAR(1000) NOT NULL DEFAULT '',          -- 商品图片快照
+  color             VARCHAR(60)  NOT NULL DEFAULT '',
+  size              VARCHAR(60)  NOT NULL DEFAULT '',
+  quantity          INT          NOT NULL DEFAULT 0,            -- 订购数量
+  unit_price        DECIMAL(12,2) NOT NULL DEFAULT 0.00,        -- 成交单价
+  discount_share    DECIMAL(12,2) NOT NULL DEFAULT 0.00,        -- 整单优惠分摊到本行
+  line_amount       DECIMAL(12,2) NOT NULL DEFAULT 0.00,        -- 行金额（优惠后）
+  shipped_quantity  INT          NOT NULL DEFAULT 0,            -- 已发货数量
+  received_quantity INT          NOT NULL DEFAULT 0,            -- 已收货数量
+  imported_goods_id INT UNSIGNED NOT NULL DEFAULT 0,            -- 采购方导入后的商品 ID
+  imported_sku_id   INT UNSIGNED NOT NULL DEFAULT 0,            -- 采购方导入后的规格 ID
+  created_at        VARCHAR(19)  NOT NULL DEFAULT '',
+  KEY idx_purchase_trade_item_trade (trade_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 6.3 付款凭证（采购方提交，供货方审核；每日提交次数按 trade_id + submit_date 统计）
+-- status: pending_review / approved / rejected
+CREATE TABLE IF NOT EXISTS purchase_payment (
+  id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  trade_id        INT UNSIGNED NOT NULL,
+  submit_admin_id INT UNSIGNED NOT NULL DEFAULT 0,
+  amount          DECIMAL(12,2) NOT NULL DEFAULT 0.00,          -- 本次付款金额
+  proof_url       VARCHAR(1000) NOT NULL DEFAULT '',            -- 凭证图片地址
+  note            VARCHAR(500)  NOT NULL DEFAULT '',            -- 付款说明
+  status          VARCHAR(16)   NOT NULL DEFAULT 'pending_review',
+  review_admin_id INT UNSIGNED  NOT NULL DEFAULT 0,
+  review_note     VARCHAR(500)  NOT NULL DEFAULT '',            -- 审核说明（驳回原因等）
+  submit_date     VARCHAR(10)   NOT NULL DEFAULT '',            -- 北京时间自然日 YYYY-MM-DD（每日限次）
+  created_at      VARCHAR(19)   NOT NULL DEFAULT '',
+  reviewed_at     VARCHAR(19)   NOT NULL DEFAULT '',
+  KEY idx_purchase_payment_trade (trade_id, created_at),
+  KEY idx_purchase_payment_daily (trade_id, submit_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 6.4 商品导入映射（trade_id 唯一，保证重复导入返回同一结果）
+CREATE TABLE IF NOT EXISTS purchase_import (
+  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  trade_id       INT UNSIGNED NOT NULL,
+  buyer_store_id INT UNSIGNED NOT NULL,
+  admin_id       INT UNSIGNED NOT NULL DEFAULT 0,
+  request_id     VARCHAR(64)  NOT NULL DEFAULT '',              -- 幂等请求标识（客户端可选传入）
+  imported_at    VARCHAR(19)  NOT NULL DEFAULT '',
+  UNIQUE KEY uniq_purchase_import_trade (trade_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 6.5 收货记录（每次确认收货一条；累计收货量不得超过订购量）
+CREATE TABLE IF NOT EXISTS purchase_receipt (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  trade_id      INT UNSIGNED NOT NULL,
+  trade_item_id INT UNSIGNED NOT NULL,
+  quantity      INT          NOT NULL DEFAULT 0,
+  admin_id      INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at    VARCHAR(19)  NOT NULL DEFAULT '',
+  KEY idx_purchase_receipt_trade (trade_id),
+  KEY idx_purchase_receipt_item (trade_item_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 7. 客户/会员表（多租户：按 store_id 隔离；下单时通过手机号识别老客户）
 -- gender: 0未知 / 1先生 / 2女士；显示规则：{surname}{先生|女士}
 -- phone_last4 冗余字段，用于按手机号后 4 位等值匹配（加速开单时的"老客户"预选）
 -- tags：会员标签（逗号分隔）；birthday：生日（YYYY-MM-DD）；remark：快捷备注（最近一次修改内容）

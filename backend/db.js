@@ -206,6 +206,27 @@ async function init() {
       await conn.query('ALTER TABLE admin ADD COLUMN token_version INT NOT NULL DEFAULT 0 AFTER is_platform');
       logger.info('[migrate] admin 表已增加 token_version（改密码后旧 Token 失效）列');
     }
+    // 2.10) 商家间进货表（新功能）：schema.sql 已用 CREATE TABLE IF NOT EXISTS 建表。
+    //       此处对分享令牌唯一索引做一次幂等兜底，兼容早期手工建表 / 部分迁移的存量库。
+    //       注意：分享令牌只存 SHA-256，唯一索引保证同一令牌不会命中两笔交易。
+    await ensureIndex(
+      conn,
+      'purchase_trade',
+      'uniq_purchase_trade_share',
+      'ALTER TABLE purchase_trade ADD UNIQUE INDEX uniq_purchase_trade_share (share_token_hash)'
+    );
+    await ensureIndex(
+      conn,
+      'purchase_trade',
+      'idx_purchase_trade_supplier',
+      'ALTER TABLE purchase_trade ADD INDEX idx_purchase_trade_supplier (supplier_store_id, created_at)'
+    );
+    await ensureIndex(
+      conn,
+      'purchase_trade',
+      'idx_purchase_trade_buyer',
+      'ALTER TABLE purchase_trade ADD INDEX idx_purchase_trade_buyer (buyer_store_id, created_at)'
+    );
     // 会员查找（store_id, phone）已有唯一索引 uniq_customer_store_phone 覆盖，无需重复添加
 
     // 1) 确保存在默认店铺（首个启动时创建，不预置开单授权；需平台管理员授权后才能开单）

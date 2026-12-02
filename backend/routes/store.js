@@ -134,7 +134,14 @@ async function genBindCode() {
 /** 签发携带新店铺身份的 Token（绑定/创建店铺后返回，前端更新本地 Token 实现免重登） */
 function signToken(admin) {
   return jwt.sign(
-    { id: admin.id, username: admin.username, storeId: admin.store_id, role: admin.role },
+    {
+      id: admin.id,
+      username: admin.username,
+      storeId: admin.store_id,
+      role: admin.role,
+      // 与 auth 中间件一致：携带令牌版本，避免改密码后换店返回的 Token 立即失效
+      tv: Number(admin.token_version || 0)
+    },
     config.JWT_SECRET,
     { expiresIn: config.JWT_EXPIRES }
   );
