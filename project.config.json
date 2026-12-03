@@ -25,14 +25,29 @@
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [
-      {
-        "value": "backend",
-        "type": "folder"
-      },
-      {
-        "value": ".cloudbase",
-        "type": "folder"
-      }
+      { "value": "backend", "type": "folder" },
+      { "value": ".cloudbase", "type": "folder" },
+      { "value": ".codebuddy", "type": "folder" },
+      { "value": ".github", "type": "folder" },
+      { "value": ".husky", "type": "folder" },
+      { "value": "archive", "type": "folder" },
+      { "value": "docs", "type": "folder" },
+      { "value": "node_modules", "type": "folder" },
+      { "value": "scripts", "type": "folder" },
+      { "value": "web", "type": "folder" },
+      { "value": "web-admin", "type": "folder" },
+      { "value": ".md", "type": "suffix" },
+      { "value": "README.md", "type": "file" },
+      { "value": "README.en.md", "type": "file" },
+      { "value": "UI-AUDIT-REPORT.md", "type": "file" },
+      { "value": "package.json", "type": "file" },
+      { "value": "package-lock.json", "type": "file" },
+      { "value": "backend.zip", "type": "file" },
+      { "value": "check-result.txt", "type": "file" },
+      { "value": "npm-out.log", "type": "file" },
+      { "value": "status.txt", "type": "file" },
+      { "value": "skills-lock.json", "type": "file" },
+      { "value": "tsconfig.json", "type": "file" }
     ],
     "include": []
   },
