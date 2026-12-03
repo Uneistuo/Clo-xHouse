@@ -85,11 +85,16 @@
 
     <!-- ===== 第 2 步：绑定店铺 ===== -->
     <view class="panel" wx:elif="{{step === 2}}">
-      <view class="segmented">
-        <view class="seg-item {{bindMethod === 'create' ? 'active' : ''}}" data-method="create" bindtap="switchBindMethod"
-              aria-role="tab" aria-label="创建新店铺">创建新店铺</view>
-        <view class="seg-item {{bindMethod === 'join' ? 'active' : ''}}" data-method="join" bindtap="switchBindMethod"
-              aria-role="tab" aria-label="加入已有店铺">加入已有店铺</view>
+      <view class="tabs"
+            bindtouchstart="_segTouchStart" catchtouchmove="_segTouchMove"
+            bindtouchend="_segTouchEnd" bindtouchcancel="_segTouchCancel"
+            data-seg="bind|bindTabs|bindIndex|switchBindMethod|method">
+        <view class="tabs-thumb thumb-w{{bindTabs.length}} {{segDrag.bind != null ? 'seg-dragging' : ''}}" aria-hidden="true"
+              style="{{ 'transform: translateX(' + ((segDrag.bind != null ? segDrag.bind : bindIndex) * 100) + '%)' }}"></view>
+        <view wx:for="{{bindTabs}}" wx:key="key"
+              class="tab {{bindMethod === item.key ? 'tab-active' : ''}}"
+              data-method="{{item.key}}" bindtap="switchBindMethod"
+              aria-role="tab" aria-label="{{item.text}}">{{item.text}}</view>
       </view>
 
       <!-- 创建店铺 -->

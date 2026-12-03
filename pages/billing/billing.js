@@ -7,6 +7,7 @@ const { printer } = require('../../utils/printer');
 const { buildReceiptWithSettings, recordPrint } = require('../../utils/print-service');
 const { confirm, toast, loading: showLoading, hideLoading } = require('../../utils/dialog');
 const warmup = require('../../utils/warmup');
+const segDragMixin = require('../../behaviors/seg-drag');
 
 /** 低库存阈值（与统计接口 LOW_STOCK 一致） */
 const LOW_STOCK = 5;
@@ -35,14 +36,21 @@ function readStoreCache() {
 const storeCache = readStoreCache();
 
 Page({
+  ...segDragMixin,
   /** 空处理：配合 wxml 中的 catchtap，阻止弹窗内点击事件冒泡到遮罩 */
   noop() {},
 
   data: {
+    ...segDragMixin.data,
     keyword: '',
     goodsList: [],
     // 开单模式：retail 零售（默认）/ purchase 进货（供货方生成进货订单）
     mode: 'retail',
+    modeTabs: [
+      { key: 'retail', text: '零售开单' },
+      { key: 'purchase', text: '进货模式' }
+    ],
+    modeIndex: 0,
     buyerPhone: '',
     discountAmount: '',
     installmentsAllowed: false,
@@ -101,10 +109,10 @@ Page({
     try {
       if (wx.getStorageSync('billing_purchase_mode')) {
         wx.removeStorageSync('billing_purchase_mode');
-        this.setData({ mode: 'purchase' });
+        this.setData({ mode: 'purchase', modeIndex: 1 });
       } else if (wx.getStorageSync('billing_retail_mode')) {
         wx.removeStorageSync('billing_retail_mode');
-        this.setData({ mode: 'retail' });
+        this.setData({ mode: 'retail', modeIndex: 0 });
       }
       this.calcTotal();
     } catch (e) {}
@@ -758,7 +766,11 @@ Page({
       const price = mode === 'retail' ? retailPrice : c.price;
       return { ...c, retailPrice, price, subtotal: fmtMoney((Number(price) || 0) * c.quantity) };
     });
-    this.setData({ mode, cart });
+    this.setData({
+      mode,
+      modeIndex: this.data.modeTabs.findIndex((t) => t.key === mode),
+      cart
+    });
     this.calcTotal();
     this.persistCart();
     if (mode === 'purchase') {

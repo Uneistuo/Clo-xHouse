@@ -174,28 +174,7 @@
 }
 
 /* ===== 绑定方式切换（Wash 轨道 + 白色胶囊滑块） ===== */
-.segmented {
-  display: flex;
-  background: rgba(255, 255, 255, 0.4);
-  border: 1rpx solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  padding: 8rpx;
-}
-.seg-item {
-  flex: 1;
-  text-align: center;
-  font-size: 28rpx;
-  color: var(--text-2);
-  padding: 16rpx 0;
-  border-radius: var(--radius-pill);
-  transition: all 0.2s ease;
-}
-.seg-item.active {
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--primary-dark);
-  font-weight: 700;
-  box-shadow: var(--shadow-soft-1);
-}
+/* 创建/加入切换：样式走 app.wxss 全局 .tabs/.tab/.tab-active（统一基准） */
 .store-form {
   margin-top: 32rpx;
 }
@@ -363,9 +342,6 @@
   .field.is-focus {
     background: #ffffff;
   }
-  .segmented {
-    background: #f2f4f8;
-  }
   .step-line {
     background: rgba(29, 34, 43, 0.08);
   }
@@ -374,7 +350,7 @@
   .step-node,
   .step-line,
   .field,
-  .seg-item,
+  .tab,
   .login-btn,
   .done-mark {
     transition: none !important;

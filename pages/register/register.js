@@ -2,14 +2,22 @@
 // 入口：登录页「立即注册」（mode=register）/ 已登录未绑定兜底（mode=bind）
 const { request } = require('../../utils/api');
 const { confirm, toast } = require('../../utils/dialog');
+const segDragMixin = require('../../behaviors/seg-drag');
 
 Page({
+  ...segDragMixin,
   data: {
+    ...segDragMixin.data,
     mode: 'register', // register 新注册 / bind 老用户补绑定
     step: 1, // 1 / 2 / 3
     resumeHint: '', // 「检测到未完成的注册：xxx」
     canBackStep1: false, // 第 2 步是否显示「上一步」
     bindMethod: 'create', // create 创建 / join 加入
+    bindTabs: [
+      { key: 'create', text: '创建新店铺' },
+      { key: 'join', text: '加入已有店铺' }
+    ],
+    bindIndex: 0,
     focusField: '',
     loading: false,
 
@@ -112,7 +120,11 @@ Page({
   },
 
   switchBindMethod(e) {
-    this.setData({ bindMethod: e.currentTarget.dataset.method });
+    const bindMethod = e.currentTarget.dataset.method;
+    this.setData({
+      bindMethod,
+      bindIndex: this.data.bindTabs.findIndex((t) => t.key === bindMethod)
+    });
   },
 
   /** 第 1 步校验（登录账号由系统派发，用户只需填手机号 + 昵称 + 密码） */

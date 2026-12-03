@@ -103,6 +103,111 @@ page {
   backdrop-filter: blur(26px) saturate(150%);
 }
 
+/* ========== 分段切换（全局统一：液态玻璃滑动滑块） ========== */
+/* 各页筛选 / 模式切换统一使用：容器 .tabs + 选项 .tab + 选中态 .tab-active
+   选中态由 .tabs-thumb 玻璃滑块承载：宽度 = 单个选项宽，
+   transform: translateX(索引 × 100%) 滑动到位（轻微过冲的弹簧曲线）。
+   上间距由页面自行补充 .tabs { margin-bottom: 24rpx } */
+.tabs {
+  position: relative;
+  display: flex;
+  padding: 8rpx;
+  background: rgba(255, 255, 255, 0.4);
+  border: 1rpx solid var(--glass-border);
+  border-radius: 999rpx;
+  /* 轨道自身也做玻璃材质：折射页面底色 */
+  -webkit-backdrop-filter: blur(8px) saturate(150%);
+  backdrop-filter: blur(8px) saturate(150%);
+}
+/* 玻璃滑块：跟手滑动的选中态载体，不拦截点击
+   液态玻璃材质堆栈：半透明本体 + 背景折射 + 四层边光 + 镜面高光 */
+.tabs-thumb {
+  position: absolute;
+  top: 8rpx;
+  bottom: 8rpx;
+  left: 8rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.45) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%) brightness(1.08);
+  backdrop-filter: blur(10px) saturate(180%) brightness(1.08);
+  box-shadow:
+    inset 0 0 0 1rpx rgba(255, 255, 255, 0.6),
+    inset 0 2rpx 6rpx rgba(255, 255, 255, 0.65),
+    inset 0 -2rpx 4rpx rgba(35, 45, 75, 0.08),
+    0 6rpx 18rpx rgba(35, 45, 75, 0.12);
+  transition: transform 0.4s cubic-bezier(0.3, 1.22, 0.4, 1);
+  will-change: transform;
+  pointer-events: none;
+}
+/* 镜面高光：左上斜向光带，模拟玻璃表面反光 */
+.tabs-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 45%);
+  pointer-events: none;
+}
+/* 拖拽跟手中：关闭过渡，滑块 1:1 跟随手指，松手恢复弹簧吸附 */
+.tabs-thumb.seg-dragging {
+  transition: none;
+}
+/* 滑块宽度（单个选项宽 = (轨道宽 - 16rpx 内边距) / 选项数）：
+   按选项数预设类，避免行内 calc 插值触发 IDE 的 CSS 误报 */
+.thumb-w2 {
+  width: calc((100% - 16rpx) / 2);
+}
+.thumb-w3 {
+  width: calc((100% - 16rpx) / 3);
+}
+.thumb-w4 {
+  width: calc((100% - 16rpx) / 4);
+}
+.thumb-w5 {
+  width: calc((100% - 16rpx) / 5);
+}
+.thumb-w6 {
+  width: calc((100% - 16rpx) / 6);
+}
+.thumb-w7 {
+  width: calc((100% - 16rpx) / 7);
+}
+.thumb-w8 {
+  width: calc((100% - 16rpx) / 8);
+}
+.tab {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  padding: 16rpx 0;
+  text-align: center;
+  font-size: 28rpx;
+  color: var(--text-2);
+  border-radius: 999rpx;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+.tab:active {
+  transform: scale(var(--scale-press));
+}
+.tab-active {
+  color: var(--primary-dark);
+  font-weight: bold;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tabs {
+    background: #f2f4f8;
+  }
+  .tabs-thumb {
+    background: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .tabs-thumb::after {
+    display: none;
+  }
+}
+
 /* ========== 通用页面容器 ========== */
 .page {
   position: relative;
@@ -583,7 +688,8 @@ page .stock-low {
   }
   .btn-primary:active,
   .btn-ghost:active,
-  .btn-danger:active {
+  .btn-danger:active,
+  .tab:active {
     transform: none;
   }
 }

@@ -3,61 +3,9 @@
   padding-bottom: calc(env(safe-area-inset-bottom) + 48rpx);
 }
 
-.role-tabs {
-  display: flex;
-  padding: 8rpx;
+/* 角色 / 状态切换：样式走 app.wxss 全局 .tabs/.tab/.tab-active（统一基准） */
+.tabs {
   margin-bottom: 24rpx;
-  background: var(--bg-subtle);
-  border: 1rpx solid var(--glass-border);
-  border-radius: var(--radius-pill);
-}
-.role-tab {
-  flex: 1;
-  padding: 12rpx 0;
-  border-radius: var(--radius-pill);
-  text-align: center;
-  font-size: var(--fs-26);
-  color: var(--text-2);
-  transition:
-    color var(--duration-fast) var(--ease-out),
-    background var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-.role-tab:active {
-  transform: scale(var(--scale-press));
-}
-.role-tab.active {
-  color: #fff;
-  font-weight: 600;
-  background: linear-gradient(135deg, #8a9bf9 0%, #b3a1fb 100%);
-  box-shadow: var(--shadow-soft-1);
-}
-
-.status-tabs {
-  display: flex;
-  gap: 16rpx;
-  margin-bottom: 24rpx;
-  overflow-x: auto;
-  white-space: nowrap;
-}
-.status-tab {
-  flex-shrink: 0;
-  padding: 8rpx 24rpx;
-  font-size: var(--fs-26);
-  color: var(--text-2);
-  background: var(--bg-subtle);
-  border: 1rpx solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  transition:
-    color var(--duration-fast) var(--ease-out),
-    background var(--duration-fast) var(--ease-out);
-}
-.status-tab.active {
-  color: #fff;
-  font-weight: 600;
-  background: linear-gradient(135deg, #8a9bf9 0%, #b3a1fb 100%);
-  border-color: transparent;
-  box-shadow: var(--shadow-soft-1);
 }
 
 .trade-card {
@@ -119,19 +67,10 @@
   font-size: var(--fs-24);
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .role-tabs,
-  .status-tab {
-    background: #f4f6fa;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .role-tab,
-  .status-tab,
   .trade-card {
     transition: none;
   }
-  .role-tab:active,
   .trade-card:active {
     transform: none;
   }

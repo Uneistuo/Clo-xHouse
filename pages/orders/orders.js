@@ -1,11 +1,14 @@
 // 订单管理页：订单列表 + 订单号搜索 + 状态筛选（tab 化）+ 时间范围筛选
 const { fmtMoney, STATUS_TEXT, STATUS_CLASS, PAY_METHOD_TEXT } = require('../../utils/util');
 const warmup = require('../../utils/warmup');
+const segDragMixin = require('../../behaviors/seg-drag');
 
 const PAGE_SIZE = 20;
 
 Page({
+  ...segDragMixin,
   data: {
+    ...segDragMixin.data,
     // 状态筛选（tab 化）
     tabs: [
       { key: '', text: '全部' },
@@ -14,6 +17,7 @@ Page({
       { key: 'done', text: '待售后' },
       { key: 'refunded', text: '已售后' }
     ],
+    activeIndex: 0,
     statusKey: '',
 
     // 时间范围筛选（与 Web 端一致）
@@ -67,7 +71,10 @@ Page({
   switchStatus(e) {
     const key = e.currentTarget.dataset.key;
     if (key === this.data.statusKey) return;
-    this.setData({ statusKey: key });
+    this.setData({
+      statusKey: key,
+      activeIndex: this.data.tabs.findIndex((t) => t.key === key)
+    });
     this.loadOrders(true);
   },
 

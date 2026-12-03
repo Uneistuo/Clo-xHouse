@@ -15,10 +15,15 @@
     </picker>
   </view>
 
-  <!-- 状态筛选 tab -->
-  <view class="status-tabs">
+  <!-- 状态筛选 tab（液态玻璃滑动滑块，支持拖拽） -->
+  <view class="tabs"
+        bindtouchstart="_segTouchStart" catchtouchmove="_segTouchMove"
+        bindtouchend="_segTouchEnd" bindtouchcancel="_segTouchCancel"
+        data-seg="orders|tabs|activeIndex|switchStatus|key">
+    <view class="tabs-thumb thumb-w{{tabs.length}} {{segDrag.orders != null ? 'seg-dragging' : ''}}" aria-hidden="true"
+          style="{{ 'transform: translateX(' + ((segDrag.orders != null ? segDrag.orders : activeIndex) * 100) + '%)' }}"></view>
     <view wx:for="{{tabs}}" wx:key="key"
-          class="status-tab {{statusKey === item.key ? 'active' : ''}}"
+          class="tab {{statusKey === item.key ? 'tab-active' : ''}}"
           data-key="{{item.key}}" bindtap="switchStatus"
           aria-role="tab" aria-label="{{item.text}}">{{item.text}}</view>
   </view>

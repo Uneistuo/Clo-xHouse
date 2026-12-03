@@ -12,12 +12,17 @@
   </view>
 
   <block wx:else>
-  <!-- 开单模式：零售 / 进货（默认零售，明确切换后才启用进货字段） -->
-  <view class="mode-switch">
-    <view class="mode-item {{mode === 'retail' ? 'active' : ''}}" data-mode="retail" bindtap="switchMode"
-          aria-role="tab" aria-label="零售开单">零售开单</view>
-    <view class="mode-item {{mode === 'purchase' ? 'active' : ''}}" data-mode="purchase" bindtap="switchMode"
-          aria-role="tab" aria-label="进货模式">进货模式</view>
+  <!-- 开单模式：零售 / 进货（默认零售，明确切换后才启用进货字段；液态玻璃滑动滑块，支持拖拽） -->
+  <view class="tabs"
+        bindtouchstart="_segTouchStart" catchtouchmove="_segTouchMove"
+        bindtouchend="_segTouchEnd" bindtouchcancel="_segTouchCancel"
+        data-seg="mode|modeTabs|modeIndex|switchMode|mode">
+    <view class="tabs-thumb thumb-w{{modeTabs.length}} {{segDrag.mode != null ? 'seg-dragging' : ''}}" aria-hidden="true"
+          style="{{ 'transform: translateX(' + ((segDrag.mode != null ? segDrag.mode : modeIndex) * 100) + '%)' }}"></view>
+    <view wx:for="{{modeTabs}}" wx:key="key"
+          class="tab {{mode === item.key ? 'tab-active' : ''}}"
+          data-mode="{{item.key}}" bindtap="switchMode"
+          aria-role="tab" aria-label="{{item.text}}">{{item.text}}</view>
   </view>
 
   <!-- 商品搜索 -->

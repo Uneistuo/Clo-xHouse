@@ -18,8 +18,13 @@
     </view>
   </view>
 
-  <!-- 上架状态筛选 -->
-  <view class="tabs">
+  <!-- 上架状态筛选（液态玻璃滑动滑块，支持拖拽） -->
+  <view class="tabs"
+        bindtouchstart="_segTouchStart" catchtouchmove="_segTouchMove"
+        bindtouchend="_segTouchEnd" bindtouchcancel="_segTouchCancel"
+        data-seg="main|tabs|activeIndex|switchTab|key">
+    <view class="tabs-thumb thumb-w{{tabs.length}} {{segDrag.main != null ? 'seg-dragging' : ''}}" aria-hidden="true"
+          style="{{ 'transform: translateX(' + ((segDrag.main != null ? segDrag.main : activeIndex) * 100) + '%)' }}"></view>
     <view wx:for="{{tabs}}" wx:key="key"
           class="tab {{statusTab === item.key ? 'tab-active' : ''}}"
           data-key="{{item.key}}" bindtap="switchTab"

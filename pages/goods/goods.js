@@ -4,6 +4,7 @@ const { request, BASE_URL } = require('../../utils/api');
 const { fmtMoney, resolveImg } = require('../../utils/util');
 const warmup = require('../../utils/warmup');
 const { confirm, toast, loading: showLoading, hideLoading } = require('../../utils/dialog');
+const segDragMixin = require('../../behaviors/seg-drag');
 
 const PAGE_SIZE = 20;
 const LOW_STOCK = 5;
@@ -11,7 +12,9 @@ const LOW_STOCK = 5;
 const DOCK_PULL_MS = 420;
 
 Page({
+  ...segDragMixin,
   data: {
+    ...segDragMixin.data,
     keyword: '',
     statusTab: 'all',
     tabs: [
@@ -19,6 +22,7 @@ Page({
       { key: 'on', text: '上架中' },
       { key: 'off', text: '已下架' }
     ],
+    activeIndex: 0,
     list: [],
     total: 0,
     page: 1,
@@ -105,7 +109,10 @@ Page({
 
   switchTab(e) {
     const key = e.currentTarget.dataset.key;
-    this.setData({ statusTab: key });
+    this.setData({
+      statusTab: key,
+      activeIndex: this.data.tabs.findIndex((t) => t.key === key)
+    });
     this.loadGoods(true);
   },
 

@@ -1,17 +1,27 @@
 <!--进货交易列表：供货 / 采购 + 状态筛选-->
 <view class="page glow-page purchase-list-page">
-  <!-- 角色切换 -->
-  <view class="role-tabs" aria-label="交易角色">
+  <!-- 角色切换（液态玻璃滑动滑块，支持拖拽） -->
+  <view class="tabs" aria-label="交易角色"
+        bindtouchstart="_segTouchStart" catchtouchmove="_segTouchMove"
+        bindtouchend="_segTouchEnd" bindtouchcancel="_segTouchCancel"
+        data-seg="role|roleTabs|roleIndex|switchRole|role">
+    <view class="tabs-thumb thumb-w{{roleTabs.length}} {{segDrag.role != null ? 'seg-dragging' : ''}}" aria-hidden="true"
+          style="{{ 'transform: translateX(' + ((segDrag.role != null ? segDrag.role : roleIndex) * 100) + '%)' }}"></view>
     <view wx:for="{{roleTabs}}" wx:key="key"
-          class="role-tab {{role === item.key ? 'active' : ''}}"
+          class="tab {{role === item.key ? 'tab-active' : ''}}"
           data-role="{{item.key}}" bindtap="switchRole"
           aria-role="tab" aria-label="{{item.text}}">{{item.text}}</view>
   </view>
 
-  <!-- 状态筛选 -->
-  <view class="status-tabs" aria-label="订单状态筛选">
+  <!-- 状态筛选（液态玻璃滑动滑块，支持拖拽） -->
+  <view class="tabs" aria-label="订单状态筛选"
+        bindtouchstart="_segTouchStart" catchtouchmove="_segTouchMove"
+        bindtouchend="_segTouchEnd" bindtouchcancel="_segTouchCancel"
+        data-seg="status|statusTabs|statusIndex|switchStatus|key">
+    <view class="tabs-thumb thumb-w{{statusTabs.length}} {{segDrag.status != null ? 'seg-dragging' : ''}}" aria-hidden="true"
+          style="{{ 'transform: translateX(' + ((segDrag.status != null ? segDrag.status : statusIndex) * 100) + '%)' }}"></view>
     <view wx:for="{{statusTabs}}" wx:key="key"
-          class="status-tab {{statusKey === item.key ? 'active' : ''}}"
+          class="tab {{statusKey === item.key ? 'tab-active' : ''}}"
           data-key="{{item.key}}" bindtap="switchStatus"
           aria-role="tab" aria-label="{{item.text}}">{{item.text}}</view>
   </view>

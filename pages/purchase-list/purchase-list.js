@@ -9,6 +9,7 @@ const {
 } = require('../../utils/util');
 
 const PAGE_SIZE = 20;
+const segDragMixin = require('../../behaviors/seg-drag');
 const STATUS_TABS = [
   { key: '', text: '全部' },
   { key: 'awaiting_buyer', text: '待确认' },
@@ -19,13 +20,17 @@ const STATUS_TABS = [
 ];
 
 Page({
+  ...segDragMixin,
   data: {
+    ...segDragMixin.data,
     role: 'supplier',
     roleTabs: [
       { key: 'supplier', text: '我供货的' },
       { key: 'buyer', text: '我采购的' }
     ],
     statusTabs: STATUS_TABS,
+    roleIndex: 0,
+    statusIndex: 0,
     statusKey: '',
     list: [],
     page: 1,
@@ -36,7 +41,10 @@ Page({
 
   onLoad(options) {
     const role = options && options.role === 'buyer' ? 'buyer' : 'supplier';
-    this.setData({ role });
+    this.setData({
+      role,
+      roleIndex: this.data.roleTabs.findIndex((t) => t.key === role)
+    });
     wx.setNavigationBarTitle({ title: role === 'buyer' ? '我的采购' : '我的供货' });
   },
 
@@ -48,7 +56,14 @@ Page({
   switchRole(e) {
     const role = e.currentTarget.dataset.role;
     if (role === this.data.role) return;
-    this.setData({ role, list: [], loaded: false, statusKey: '' });
+    this.setData({
+      role,
+      roleIndex: this.data.roleTabs.findIndex((t) => t.key === role),
+      list: [],
+      loaded: false,
+      statusKey: '',
+      statusIndex: 0
+    });
     wx.setNavigationBarTitle({ title: role === 'buyer' ? '我的采购' : '我的供货' });
     this.load(true);
   },
@@ -56,7 +71,10 @@ Page({
   switchStatus(e) {
     const key = e.currentTarget.dataset.key;
     if (key === this.data.statusKey) return;
-    this.setData({ statusKey: key });
+    this.setData({
+      statusKey: key,
+      statusIndex: this.data.statusTabs.findIndex((t) => t.key === key)
+    });
     this.load(true);
   },
 
